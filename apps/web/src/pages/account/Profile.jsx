@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { authService, uploadService } from "@desvan/shared/services";
 import useGlobalReducer from "../../hooks/useGlobalReducer";
+import { AddressAutocomplete } from "../../components/AddressAutocomplete";
 
 const FALLBACK = {
 	fileNumber: "000241",
@@ -60,8 +61,6 @@ export const Profile = () => {
 	const [showPrefixDropdown, setShowPrefixDropdown] = useState(false);
 	const navigate = useNavigate();
 	const { store,dispatch } = useGlobalReducer();
-	const addressInputRef = useRef(null);
-	const autocompleteRef = useRef(null);
 	const prefixDropdownRef = useRef(null);
 
 	useEffect(() => {
@@ -73,42 +72,6 @@ export const Profile = () => {
 		document.addEventListener("mousedown", handleClickOutside);
 		return () => document.removeEventListener("mousedown", handleClickOutside);
 	}, []);
-
-	useEffect(() => {
-		const setupAutocomplete = () => {
-			if (!addressInputRef.current || !window.google || autocompleteRef.current) return;
-			const ac = new window.google.maps.places.Autocomplete(
-				addressInputRef.current,
-				{ types: ["geocode", "establishment"], fields: ["formatted_address"] }
-			);
-			ac.addListener("place_changed", () => {
-				const place = ac.getPlace();
-				if (!place.formatted_address) return;
-				setAddress(place.formatted_address);
-			});
-			autocompleteRef.current = ac;
-		};
-
-		if (window.google) {
-			setupAutocomplete();
-			return;
-		}
-
-		const existingScript = document.getElementById("google-maps-script");
-		if (existingScript) {
-			existingScript.addEventListener("load", setupAutocomplete);
-			return () => existingScript.removeEventListener("load", setupAutocomplete);
-		}
-
-		const script = document.createElement("script");
-		script.id = "google-maps-script";
-		script.src = `https://maps.googleapis.com/maps/api/js?key=${import.meta.env.VITE_GOOGLE_MAPS_API_KEY}&libraries=places`;
-		script.async = true;
-		script.addEventListener("load", setupAutocomplete);
-		document.head.appendChild(script);
-
-		return () => { autocompleteRef.current = null; };
-	}, []); // eslint-disable-line react-hooks/exhaustive-deps
 
 	useEffect(() => {
 		const user = store.user;
@@ -338,7 +301,7 @@ export const Profile = () => {
 									<label>
 										<i className="fa-solid fa-location-dot" /> DIRECCIÓN
 									</label>
-									<input ref={addressInputRef} type="text" value={address} onChange={(e) => setAddress(e.target.value)} disabled={!isEditing} autoComplete="off" />
+									<AddressAutocomplete value={address} onChange={setAddress} onSelect={(place) => setAddress(place.address)} disabled={!isEditing} placeholder="Busca tu dirección..." />
 								</div>
 							</div>
 						</section>

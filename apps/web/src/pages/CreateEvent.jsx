@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import "./CreateEvent.css";
 import mascotOpen from "../assets/img/caja04.png";
 import { eventService, uploadService } from "@desvan/shared/services";
 import useGlobalReducer from "../hooks/useGlobalReducer";
+import { AddressAutocomplete } from "../components/AddressAutocomplete";
 
 
 
@@ -45,8 +46,6 @@ export const CreateEvent = () => {
     const [availableTags, setAvailableTags] = useState([]);
     const [selectedTagIds, setSelectedTagIds] = useState([]);
     const location = useLocation();
-    const addressInputRef = useRef(null);
-    const autocompleteRef = useRef(null);
     const pad = (n) => String(n).padStart(2, '0');
     const _today = new Date();
     const todayString = `${_today.getFullYear()}-${pad(_today.getMonth() + 1)}-${pad(_today.getDate())}`;
@@ -67,47 +66,6 @@ export const CreateEvent = () => {
             if (Array.isArray(res)) setAvailableTags(res);
         });
     }, []);
-
-    useEffect(() => {
-        const setupAutocomplete = () => {
-            if (!addressInputRef.current || !window.google || autocompleteRef.current) return;
-            const ac = new window.google.maps.places.Autocomplete(
-                addressInputRef.current,
-                { types: ["geocode", "establishment"], fields: ["formatted_address", "geometry"] }
-            );
-            ac.addListener("place_changed", () => {
-                const place = ac.getPlace();
-                if (!place.geometry) return;
-                setEventData(prev => ({
-                    ...prev,
-                    exact_address: place.formatted_address || "",
-                    latitude: place.geometry.location.lat(),
-                    longitude: place.geometry.location.lng(),
-                }));
-            });
-            autocompleteRef.current = ac;
-        };
-
-        if (window.google) {
-            setupAutocomplete();
-            return;
-        }
-
-        const existingScript = document.getElementById("google-maps-script");
-        if (existingScript) {
-            existingScript.addEventListener("load", setupAutocomplete);
-            return () => existingScript.removeEventListener("load", setupAutocomplete);
-        }
-
-        const script = document.createElement("script");
-        script.id = "google-maps-script";
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${import.meta.env.VITE_GOOGLE_MAPS_API_KEY}&libraries=places`;
-        script.async = true;
-        script.addEventListener("load", setupAutocomplete);
-        document.head.appendChild(script);
-
-        return () => { autocompleteRef.current = null; };
-    }, []); 
 
     useEffect(() => {
         const params = new URLSearchParams(location.search);
@@ -433,17 +391,21 @@ export const CreateEvent = () => {
                                 <label>
                                     Dirección <span className="required">*</span>
                                 </label>
-                                <input
-                                    ref={addressInputRef}
-                                    type="text"
+                                <AddressAutocomplete
                                     name="exact_address"
                                     placeholder="Busca una dirección o lugar..."
                                     value={eventData.exact_address}
-                                    onChange={(e) => setEventData(prev => ({
+                                    onChange={(text) => setEventData(prev => ({
                                         ...prev,
-                                        exact_address: e.target.value,
+                                        exact_address: text,
                                         latitude: null,
                                         longitude: null,
+                                    }))}
+                                    onSelect={(place) => setEventData(prev => ({
+                                        ...prev,
+                                        exact_address: place.address,
+                                        latitude: place.lat,
+                                        longitude: place.lon,
                                     }))}
                                 />
                                 <span className="input-hint">

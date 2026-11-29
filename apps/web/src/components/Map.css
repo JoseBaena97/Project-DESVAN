@@ -1,0 +1,85 @@
+/* Mapa interactivo (Leaflet). El alto lo pone .map-container en cada página. */
+
+.desvan-map {
+	width: 100%;
+	height: 100%;
+	/* que los paneles de Leaflet (z-index 400+) no tapen el navbar ni los desplegables */
+	isolation: isolate;
+	z-index: 0;
+	font-family: var(--font-sans);
+}
+
+.map-container .map-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	margin: 0;
+	line-height: 1.4;
+	color: #8a7a6b;
+	background: var(--icon-bg, #f8ebe6);
+}
+
+/* Pin de evento */
+.desvan-pin {
+	background: none;
+	border: none;
+}
+
+.desvan-pin i {
+	font-size: 36px;
+	color: var(--text-red, #7b2416);
+	filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+}
+
+/* Punto de "tu ubicación" */
+.desvan-user-pin span {
+	display: block;
+	width: 20px;
+	height: 20px;
+	box-sizing: border-box;
+	border-radius: 50%;
+	background: #2f6fde;
+	border: 3px solid #fff;
+	box-shadow: 0 0 0 6px rgba(47, 111, 222, 0.25), 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* Ventanita del pin */
+.desvan-map .leaflet-popup-content-wrapper {
+	border-radius: 10px;
+}
+
+.desvan-popup {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-width: 160px;
+	font-family: var(--font-sans);
+	line-height: 1.35;
+	color: var(--text-dark, #3d271d);
+}
+
+.desvan-popup strong {
+	font-size: 0.95rem;
+}
+
+.desvan-popup span {
+	font-size: 0.8rem;
+	color: #8a7a6b;
+}
+
+.desvan-popup a {
+	margin-top: 0.35rem;
+	align-self: flex-start;
+	padding: 0.3rem 0.75rem;
+	border-radius: 6px;
+	background: var(--text-red, #7b2416);
+	color: #fff !important;
+	text-decoration: none;
+	font-size: 0.8rem;
+	font-weight: 600;
+}
+
+.desvan-popup a:hover {
+	filter: brightness(1.1);
+}

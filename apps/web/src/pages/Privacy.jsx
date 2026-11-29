@@ -16,7 +16,7 @@ const DATA_ROWS = [
 const PROVIDERS = [
 	["Render", "Alojamiento de la web, la API y la base de datos."],
 	["Cloudinary", "Almacenamiento de las imágenes que subes."],
-	["Google Maps", "Mapas y autocompletado de direcciones."],
+	["Geoapify (datos de OpenStreetMap)", "Mapas y autocompletado de direcciones."],
 	["Proveedor de correo (SMTP)", "Envío de emails de recuperación de contraseña."],
 ];
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import "./Explore.css";
 import caja05 from "../assets/img/caja05.png";
@@ -6,6 +6,7 @@ import logoBw from "../assets/img/logo_bw.png";
 import { eventService, favoriteService } from "@desvan/shared/services";
 import useGlobalReducer from "../hooks/useGlobalReducer";
 import { Map } from "../components/Map";
+import { AddressAutocomplete } from "../components/AddressAutocomplete";
 
 export const Explore = () => {
 
@@ -30,8 +31,7 @@ export const Explore = () => {
     const [longitude, setLongitude] = useState(null);
     const [nearbyEvents, setNearbyEvents] = useState([]);
     const [loadingNearby, setLoadingNearby] = useState(false);
-    const locationInputRef = useRef(null);
-    const autocompleteRef = useRef(null);
+    const [locationText, setLocationText] = useState("");
 
     const { store } = useGlobalReducer();
     const navigate = useNavigate();
@@ -167,7 +167,7 @@ export const Explore = () => {
                     const lon = position.coords.longitude;
                     setLatitude(lat);
                     setLongitude(lon);
-                    if (locationInputRef.current) locationInputRef.current.value = "Ubicación actual";
+                    setLocationText("Ubicación actual");
                     fetchNearbyEvents(lat, lon);
                 },
                 () => {
@@ -180,65 +180,23 @@ export const Explore = () => {
         }
     };
 
-    // ── GEOCODIFICAR DIRECCIÓN CON PLACE AUTOCOMPLETE ──
-    const initPlaceAutocomplete = () => {
-        // Cargar Google Maps con Place Autocomplete
-        if (!window.google) {
-            return;
-        }
-
-        if (locationInputRef.current && !autocompleteRef.current) {
-            const autocomplete = new window.google.maps.places.Autocomplete(
-                locationInputRef.current,
-                {
-                    types: ["geocode"],
-                    fields: ["formatted_address", "geometry", "name"]
-                }
-            );
-
-            autocomplete.addListener("place_changed", () => {
-                const place = autocomplete.getPlace();
-
-                if (!place.geometry) {
-                    alert("Por favor selecciona una ubicación de la lista");
-                    return;
-                }
-
-                const lat = place.geometry.location.lat();
-                const lng = place.geometry.location.lng();
-
-                setLatitude(lat);
-                setLongitude(lng);
-                if (locationInputRef.current) locationInputRef.current.value = place.formatted_address || place.name || "";
-                fetchNearbyEvents(lat, lng);
-            });
-
-            autocompleteRef.current = autocomplete;
-        }
+    // ── ELEGIR UNA DIRECCIÓN DEL AUTOCOMPLETADO ──
+    const handleLocationSelect = (place) => {
+        setLocationText(place.address);
+        setLatitude(place.lat);
+        setLongitude(place.lon);
+        fetchNearbyEvents(place.lat, place.lon);
     };
 
-    // Cargar Google Maps API y Place Autocomplete
-    useEffect(() => {
-        const loadGoogleMapsAPI = () => {
-            if (window.google && window.google.maps && window.google.maps.places) {
-                initPlaceAutocomplete();
-            } else if (!document.getElementById("google-maps-script")) {
-                const script = document.createElement("script");
-                script.id = "google-maps-script";
-                script.src = `https://maps.googleapis.com/maps/api/js?key=${import.meta.env.VITE_GOOGLE_MAPS_API_KEY}&libraries=places`;
-                script.async = true;
-                script.onload = () => {
-                    setTimeout(initPlaceAutocomplete, 100);
-                };
-                script.onerror = () => {};
-                document.head.appendChild(script);
-            }
-        };
-
-        if (store.user) {
-            loadGoogleMapsAPI();
-        }
-    }, [store.user]);
+    // pines de los rastros cercanos (memo: no reencuadrar el mapa en cada render)
+    const nearbyMarkers = useMemo(() => nearbyEvents.map((item) => ({
+        id: item.event.id,
+        lat: item.event.latitude,
+        lon: item.event.longitude,
+        title: item.event.title,
+        subtitle: `${item.distance_km} km · ${item.event.exact_address || ""}`,
+        href: `/detalles/${item.event.id}`,
+    })), [nearbyEvents]);
 
     useEffect(() => {
         const handleClickOutside = (e) => {
@@ -552,12 +510,13 @@ export const Explore = () => {
 
                             <div className="nearby-controls">
                                 <div className="location-form">
-                                    <input
-                                        ref={locationInputRef}
-                                        type="text"
-                                        placeholder="Ingresa una dirección o ciudad..."
+                                    <AddressAutocomplete
+                                        name="location"
                                         className="location-input"
-                                        autoComplete="off"
+                                        placeholder="Ingresa una dirección o ciudad..."
+                                        value={locationText}
+                                        onChange={setLocationText}
+                                        onSelect={handleLocationSelect}
                                     />
                                 </div>
 
@@ -578,6 +537,8 @@ export const Explore = () => {
                                             latitude={latitude}
                                             longitude={longitude}
                                             zoom={13}
+                                            center="user"
+                                            markers={nearbyMarkers}
                                         />
                                     </div>
 

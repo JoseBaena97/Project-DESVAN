@@ -1,0 +1,79 @@
+.address-autocomplete {
+	position: relative;
+	flex: 1;
+	width: 100%;
+}
+
+.address-autocomplete > input {
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.address-autocomplete-spinner {
+	position: absolute;
+	right: 0.85rem;
+	top: 50%;
+	transform: translateY(-50%);
+	color: #a89988;
+	pointer-events: none;
+}
+
+.address-autocomplete-list {
+	position: absolute;
+	z-index: 1100;
+	top: calc(100% + 4px);
+	left: 0;
+	right: 0;
+	margin: 0;
+	padding: 0.25rem 0;
+	list-style: none;
+	background: var(--card-bg, #fff);
+	border: 1.5px solid #eedec5;
+	border-radius: 8px;
+	box-shadow: 0 8px 24px rgba(61, 39, 29, 0.12);
+	max-height: 320px;
+	overflow-y: auto;
+}
+
+.address-autocomplete-item {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.6rem;
+	padding: 0.6rem 0.9rem;
+	cursor: pointer;
+	font-family: var(--font-sans);
+	color: var(--text-dark);
+	line-height: 1.3;
+}
+
+.address-autocomplete-item i {
+	color: var(--text-red);
+	margin-top: 0.2rem;
+}
+
+.address-autocomplete-item span {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.address-autocomplete-item strong {
+	font-weight: 600;
+	font-size: 0.9rem;
+}
+
+.address-autocomplete-item small {
+	color: #8a7a6b;
+	font-size: 0.8rem;
+}
+
+.address-autocomplete-item.active {
+	background: var(--icon-bg, #f8ebe6);
+}
+
+.address-autocomplete-credit {
+	padding: 0.3rem 0.9rem 0.15rem;
+	text-align: right;
+	font-size: 0.7rem;
+	color: #a89988;
+}
