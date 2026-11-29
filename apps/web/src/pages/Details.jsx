@@ -320,6 +320,7 @@ export const Details = () => {
               address={event.exact_address}
               latitude={event.latitude}
               longitude={event.longitude}
+              title={event.title}
             />
           </section>
 
