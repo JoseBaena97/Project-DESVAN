@@ -3,6 +3,8 @@
 // Clave: VITE_GEOAPIFY_API_KEY (es pública: restríngela a tus dominios
 // en myprojects.geoapify.com).
 
+import { searchPlaces } from "./rankPlaces";
+
 const API_KEY = import.meta.env.VITE_GEOAPIFY_API_KEY;
 const API = "https://api.geoapify.com/v1/geocode";
 
@@ -17,21 +19,17 @@ const toPlace = (r) => ({
 	id: r.place_id,
 });
 
-// Sugerencias mientras se escribe. Prioriza resultados en España.
+// Sugerencias mientras se escribe. Prioriza resultados en España y, si se
+// escribe una ciudad o barrio, los de ese sitio (ver rankPlaces.js).
 export const autocompleteAddress = async (text, { signal } = {}) => {
 	if (!API_KEY || !text || text.trim().length < 3) return [];
-	const params = new URLSearchParams({
-		text: text.trim(),
-		lang: "es",
-		limit: "5",
-		format: "json",
-		bias: "countrycode:es",
-		apiKey: API_KEY,
-	});
-	const resp = await fetch(`${API}/autocomplete?${params}`, { signal });
-	if (!resp.ok) throw new Error(`Geoapify ${resp.status}`);
-	const data = await resp.json();
-	return (data.results || []).map(toPlace);
+	const request = async (params, endpoint = "autocomplete") => {
+		const query = new URLSearchParams({ lang: "es", format: "json", ...params, apiKey: API_KEY });
+		const resp = await fetch(`${API}/${endpoint}?${query}`, { signal });
+		if (!resp.ok) throw new Error(`Geoapify ${resp.status}`);
+		return (await resp.json()).results || [];
+	};
+	return (await searchPlaces(text, request, 5)).map(toPlace);
 };
 
 // Dirección -> coordenadas. Se guarda en memoria para no repetir la petición.
