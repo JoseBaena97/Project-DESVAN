@@ -109,7 +109,7 @@
 }
 
 .btn-primary-custom:hover {
-  background-color: #631c11;
+  background-color: var(--ds-palette-red800);
   color: white;
   transform: translateY(-4px) scale(1.02);
 }

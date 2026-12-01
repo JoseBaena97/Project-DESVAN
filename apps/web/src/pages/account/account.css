@@ -3,20 +3,6 @@
    ═══════════════════════════════════════════════════════════ */
 
 .account-page {
-  --account-bg: #fff8f5;
-  --account-sidebar-bg: #f7efe4;
-  --account-card: #f2e9d8;
-  --account-card-white: #ffffff;
-  --account-red: #7b2416;
-  --account-red-hover: #631c11;
-  --account-brown: #3d271d;
-  --account-brown-muted: #6c5a52;
-  --account-border: #ddd3c7;
-  --account-active-bg: #efe4d4;
-  --account-font-serif: "DM Serif Text", "Playfair Display", Georgia, serif;
-  --account-font-sans: "Roboto", "Space Grotesk", sans-serif;
-  --account-font-mono: "Courier Prime", "Courier New", monospace;
-
   padding-top: 83px;
   min-height: 100vh;
   background-color: var(--account-bg);
@@ -198,7 +184,7 @@
 
 .account-btn-explore:hover {
   background: var(--account-red);
-  color: #fff;
+  color: var(--ds-palette-white);
 }
 
 .account-btn-logout {
@@ -308,12 +294,12 @@
 
 .account-tab--active {
   background: var(--account-red);
-  color: #fff;
+  color: var(--ds-palette-white);
 }
 
 .account-tab--active:hover {
   background: var(--account-red);
-  color: #fff;
+  color: var(--ds-palette-white);
 }
 
 /* ── Utilities ── */

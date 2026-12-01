@@ -3,20 +3,7 @@
    ═══════════════════════════════════════════════════════════ */
 
 :root {
-  --admin-bg: #f0f2f5;
-  --admin-sidebar-bg: #1a1f2e;
   --admin-sidebar-w: 230px;
-  --admin-sidebar-text: #8a94a6;
-  --admin-sidebar-active: #ffffff;
-  --admin-accent: #4f6ef7;
-  --admin-accent-hover: #3a58e0;
-  --admin-danger: #dc3545;
-  --admin-warning: #e67e22;
-  --admin-success: #28a745;
-  --admin-border: #e2e8f0;
-  --admin-card-bg: #ffffff;
-  --admin-text: #1a202c;
-  --admin-text-muted: #718096;
 }
 
 /* ── Shell: sidebar fijo + contenido scrollable ── */
@@ -77,7 +64,7 @@
 
 .admin-sidebar-app {
   display: block;
-  color: #fff;
+  color: var(--ds-palette-white);
   font-weight: 700;
   font-size: 0.95rem;
   letter-spacing: 0.05em;
@@ -207,10 +194,10 @@
   opacity: 0.85;
 }
 
-.admin-card--blue   { background: linear-gradient(135deg, #4f6ef7, #667eea); }
-.admin-card--red    { background: linear-gradient(135deg, #dc3545, #e85d6b); }
-.admin-card--orange { background: linear-gradient(135deg, #e67e22, #f39c12); }
-.admin-card--green  { background: linear-gradient(135deg, #28a745, #38c259); }
+.admin-card--blue   { background: linear-gradient(135deg, var(--ds-palette-indigo500), #667eea); }
+.admin-card--red    { background: linear-gradient(135deg, var(--ds-palette-danger), #e85d6b); }
+.admin-card--orange { background: linear-gradient(135deg, var(--ds-palette-warning), #f39c12); }
+.admin-card--green  { background: linear-gradient(135deg, var(--ds-palette-success), #38c259); }
 .admin-card--yellow { background: linear-gradient(135deg, #f59e0b, #fbbf24); }
 .admin-card--purple { background: linear-gradient(135deg, #7c3aed, #9f67f7); }
 
@@ -432,7 +419,7 @@
 }
 
 .admin-avatar--placeholder {
-  background: #e2e8f0;
+  background: var(--ds-palette-slate100);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -449,7 +436,7 @@
 }
 
 .admin-event-thumb--empty {
-  background: #e2e8f0;
+  background: var(--ds-palette-slate100);
   display: flex;
   align-items: center;
   justify-content: center;

@@ -27,8 +27,8 @@
 	margin: 0;
 	padding: 0.25rem 0;
 	list-style: none;
-	background: var(--card-bg, #fff);
-	border: 1.5px solid #eedec5;
+	background: var(--card-bg, var(--ds-palette-white));
+	border: 1.5px solid var(--ds-palette-sand500);
 	border-radius: 8px;
 	box-shadow: 0 8px 24px rgba(61, 39, 29, 0.12);
 	max-height: 320px;
@@ -68,7 +68,7 @@
 }
 
 .address-autocomplete-item.active {
-	background: var(--icon-bg, #f8ebe6);
+	background: var(--icon-bg, var(--ds-palette-cream300));
 }
 
 .address-autocomplete-credit {

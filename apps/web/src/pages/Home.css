@@ -44,7 +44,7 @@
   font-size: 1.1rem;
   line-height: 1.6;
   margin-bottom: 2rem;
-  color: #5a4235;
+  color: var(--ds-palette-brown700);
 }
 
 .btn-explore {
@@ -64,7 +64,7 @@
 }
 
 .btn-explore:hover {
-  background-color: #631c11;
+  background-color: var(--ds-palette-red800);
   color: white;
 }
 
@@ -169,7 +169,7 @@
 
 .feature-card p {
   font-size: 0.9rem;
-  color: #6c5a52;
+  color: var(--ds-palette-brown600);
   line-height: 1.5;
   margin: 0;
 }
@@ -208,7 +208,7 @@
 
 .banner-content p {
   font-size: 1.1rem;
-  color: #5a4235;
+  color: var(--ds-palette-brown700);
   margin-bottom: 2rem;
 }
 

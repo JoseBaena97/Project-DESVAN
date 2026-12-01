@@ -20,7 +20,7 @@
 
 .back-link {
   font-size: 0.85rem;
-  color: #6c5a52;
+  color: var(--ds-palette-brown600);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -51,7 +51,7 @@
 
 .create-event-subtitle {
   font-size: 0.95rem;
-  color: #6c5a52;
+  color: var(--ds-palette-brown600);
   margin: 0;
 }
 
@@ -65,7 +65,7 @@
 
 /* Form sections */
 .form-section {
-  background: #ffffff;
+  background: var(--ds-palette-white);
   border-radius: 14px;
   padding: 1.75rem 2rem;
   margin-bottom: 1.5rem;
@@ -91,7 +91,7 @@
   align-items: center;
   justify-content: center;
   font-size: 1rem;
-  color: #7b2416;
+  color: var(--ds-palette-red700);
   flex-shrink: 0;
 }
 
@@ -130,7 +130,7 @@
 .form-group textarea {
   width: 100%;
   padding: 0.65rem 0.85rem;
-  border: 1px solid #ddd3c7;
+  border: 1px solid var(--ds-palette-border100);
   border-radius: 8px;
   font-size: 0.85rem;
   color: var(--text-dark);
@@ -142,15 +142,15 @@
 
 .form-group input::placeholder,
 .form-group textarea::placeholder {
-  color: #b0a099;
+  color: var(--ds-palette-brown200);
 }
 
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
   outline: none;
-  border-color: #b5927a;
-  background-color: #fff;
+  border-color: var(--ds-palette-border300);
+  background-color: var(--ds-palette-white);
 }
 
 /* Select wrapper */
@@ -171,7 +171,7 @@
   top: 50%;
   transform: translateY(-50%);
   font-size: 0.65rem;
-  color: #8c7a72;
+  color: var(--ds-palette-brown400);
   pointer-events: none;
 }
 
@@ -190,7 +190,7 @@
   bottom: 10px;
   right: 12px;
   font-size: 0.72rem;
-  color: #b0a099;
+  color: var(--ds-palette-brown200);
 }
 
 /* Checkbox inline */
@@ -199,7 +199,7 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.85rem;
-  color: #5a4235;
+  color: var(--ds-palette-brown700);
   cursor: pointer;
   margin-top: 0.25rem;
 }
@@ -213,7 +213,7 @@
 /* Input hint */
 .input-hint {
   font-size: 0.72rem;
-  color: #b0a099;
+  color: var(--ds-palette-brown200);
   margin-top: 0.35rem;
 }
 
@@ -225,7 +225,7 @@
 }
 
 .sidebar-card {
-  background: #ffffff;
+  background: var(--ds-palette-white);
   border-radius: 14px;
   padding: 1.5rem;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
@@ -292,7 +292,7 @@
 
 .upload-hint {
   font-size: 0.72rem;
-  color: #b0a099;
+  color: var(--ds-palette-brown200);
 }
 
 /* Image gallery thumbnails */
@@ -308,7 +308,7 @@
   height: 52px;
   border-radius: 8px;
   overflow: hidden;
-  border: 2px solid #eedfc5;
+  border: 2px solid var(--ds-palette-sand400);
 }
 
 .gallery-thumb img {
@@ -326,7 +326,7 @@
   border-radius: 50%;
   border: none;
   background: rgba(0, 0, 0, 0.6);
-  color: #fff;
+  color: var(--ds-palette-white);
   font-size: 0.6rem;
   cursor: pointer;
   display: flex;
@@ -384,7 +384,7 @@
 
 /* Tips card */
 .tips-card {
-  background: #ffffff;
+  background: var(--ds-palette-white);
   padding: 0;
   overflow: hidden;
   border-color: #f0d9be;
@@ -433,7 +433,7 @@
 
 .tips-list li p {
   font-size: 0.75rem;
-  color: #8c7a72;
+  color: var(--ds-palette-brown400);
   margin: 0;
   line-height: 1.45;
 }
@@ -476,7 +476,7 @@
 }
 
 .btn-publish:hover {
-  background-color: #631c11;
+  background-color: var(--ds-palette-red800);
   transform: translateY(-1px);
 }
 
@@ -511,12 +511,12 @@
 .tag-chip--selected {
   background: #7b3112;
   border-color: #7b3112;
-  color: #fff;
+  color: var(--ds-palette-white);
 }
 
 .tag-chip--selected:hover {
-  background: #631c11;
-  border-color: #631c11;
+  background: var(--ds-palette-red800);
+  border-color: var(--ds-palette-red800);
 }
 
 /* ── Unverified modal ── */
@@ -562,7 +562,7 @@
 
 .unverified-modal-icon {
   font-size: 2.8rem;
-  color: #c9a84c;
+  color: var(--ds-palette-gold);
   margin-bottom: 1rem;
 }
 
@@ -612,12 +612,12 @@
 
 .unverified-modal-btn--profile {
   background: #7c2d12;
-  color: #fff;
+  color: var(--ds-palette-white);
 }
 
 .unverified-modal-btn--profile:hover {
-  background: #631c11;
-  color: #fff;
+  background: var(--ds-palette-red800);
+  color: var(--ds-palette-white);
 }
 
 /* Alert banner */
@@ -626,7 +626,7 @@
     border-radius: 10px;
     background-color: #fdf2f0;
     border: 1px solid #f6d1cc;
-    color: #7b2416;
+    color: var(--ds-palette-red700);
     margin-bottom: 1.5rem;
     display: flex;
     align-items: center;

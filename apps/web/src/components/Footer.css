@@ -18,7 +18,7 @@
 
 .footer-brand p {
   font-size: 0.85rem;
-  color: #6c5a52;
+  color: var(--ds-palette-brown600);
   line-height: 1.6;
   max-width: 250px;
 }
@@ -42,14 +42,14 @@
 }
 
 .footer-col ul a {
-  color: #5a4235;
+  color: var(--ds-palette-brown700);
   text-decoration: none;
   font-size: 0.85rem;
 }
 
 .footer-bottom {
   font-size: 0.75rem;
-  color: #8c7a72;
+  color: var(--ds-palette-brown400);
 }
 
 @media (max-width: 992px) {

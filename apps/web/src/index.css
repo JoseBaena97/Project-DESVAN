@@ -1,14 +1,3 @@
-:root {
-  --bg-top: #eedfc5;
-  --bg-main: #fff8f5;
-  --text-dark: #3d271d;
-  --text-red: #7b2416;
-  --card-bg: #ffffff;
-  --icon-bg: #f8ebe6;
-  --font-serif: "DM Serif Text", serif;
-  --font-sans: "Space Grotesk", sans-serif;
-}
-
 body {
   margin: 0;
   padding: 0;
