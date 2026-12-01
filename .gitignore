@@ -3,7 +3,8 @@
 
 # ...salvo estos
 !.gitignore
-!.eslintrc
+!.prettierrc.json
+!.prettierignore
 !.env.example
 !.vscode
 

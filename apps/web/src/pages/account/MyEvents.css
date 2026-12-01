@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════════════════════ */
 
 .events-table-card {
-  background: #fff;
+  background: var(--ds-palette-white);
   border-radius: 14px;
   box-shadow: 0 2px 14px rgba(61, 39, 29, 0.07);
   overflow: hidden;
@@ -21,7 +21,7 @@
   font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: #b0a099;
+  color: var(--ds-palette-brown200);
   text-transform: uppercase;
   border-bottom: 1px solid #eee5da;
 }
@@ -92,7 +92,7 @@
 }
 
 .event-status-badge--inactivo {
-  background: #efe4d4;
+  background: var(--ds-palette-sand200);
   color: var(--account-brown-muted);
 }
 
@@ -106,7 +106,7 @@
   height: 34px;
   border-radius: 50%;
   border: 1px solid var(--account-border);
-  background: #fff;
+  background: var(--ds-palette-white);
   color: var(--account-brown-muted);
   cursor: pointer;
   display: flex;
@@ -128,7 +128,7 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  color: #b0a099;
+  color: var(--ds-palette-brown200);
 }
 
 /* Delete event modal */
@@ -149,7 +149,7 @@
 }
 
 .delete-event-modal {
-  background: #ffffff;
+  background: var(--ds-palette-white);
   border-radius: 24px;
   box-shadow: 0 24px 60px rgba(61, 39, 29, 0.18);
   border: 1px solid rgba(229, 205, 186, 0.7);
@@ -213,7 +213,7 @@
 
 .delete-event-modal-btn--delete {
   background: var(--account-red);
-  color: #ffffff;
+  color: var(--ds-palette-white);
   border-color: var(--account-red);
 }
 

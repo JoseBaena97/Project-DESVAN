@@ -13,7 +13,7 @@
 }
 
 .reviews-section {
-  background: #fff;
+  background: var(--ds-palette-white);
   border-radius: 14px;
   padding: 1.5rem;
   box-shadow: 0 2px 14px rgba(61, 39, 29, 0.07);
@@ -151,7 +151,7 @@
 
 .modal-content-custom {
   width: min(540px, 100%);
-  background: #ffffff;
+  background: var(--ds-palette-white);
   border-radius: 18px;
   padding: 1.5rem;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.14);
@@ -222,7 +222,7 @@
 .review-action-button {
   border: none;
   background: var(--account-red);
-  color: #fff;
+  color: var(--ds-palette-white);
   border-radius: 12px;
   padding: 0.7rem 1.2rem;
   font-family: var(--account-font-sans);
@@ -274,7 +274,7 @@
   justify-content: center;
   border-radius: 50%;
   border: 1px solid #e6d4c4;
-  background: #fff;
+  background: var(--ds-palette-white);
   color: #d7c1ae;
   cursor: pointer;
   transition:
@@ -287,7 +287,7 @@
 .review-star:hover {
   background: var(--account-red);
   border-color: var(--account-red);
-  color: #fff;
+  color: var(--ds-palette-white);
 }
 
 .review-star i {
@@ -298,7 +298,7 @@
   width: 100%;
   border: 1px solid #ebdfd1;
   border-radius: 14px;
-  background: #fff;
+  background: var(--ds-palette-white);
   color: var(--account-brown);
   font-family: var(--account-font-sans);
   font-size: 0.95rem;
@@ -345,7 +345,7 @@
 
 .review-btn-submit {
   background: var(--account-red);
-  color: #ffffff;
+  color: var(--ds-palette-white);
 }
 
 .review-btn-submit:hover {
@@ -359,7 +359,7 @@
 
 .review-btn-delete {
   background: #d23a2e;
-  color: #ffffff;
+  color: var(--ds-palette-white);
 }
 
 .review-btn-delete:hover {

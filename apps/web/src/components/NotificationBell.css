@@ -25,7 +25,7 @@
     top: 0;
     right: 0;
     background-color: var(--text-red);
-    color: #fff;
+    color: var(--ds-palette-white);
     font-size: 0.6rem;
     font-weight: 700;
     min-width: 16px;
@@ -36,7 +36,7 @@
     align-items: center;
     justify-content: center;
     line-height: 1;
-    border: 2px solid #fff;
+    border: 2px solid var(--ds-palette-white);
 }
 
 .notification-dropdown {
@@ -44,7 +44,7 @@
     top: calc(100% + 10px);
     right: 0;
     width: 340px;
-    background: #fff;
+    background: var(--ds-palette-white);
     border: 1px solid #e8ddd5;
     border-radius: 14px;
     box-shadow: 0 8px 30px rgba(61, 39, 29, 0.12);
@@ -118,7 +118,7 @@
     align-items: center;
     gap: 8px;
     padding: 32px 18px;
-    color: #a39083;
+    color: var(--ds-palette-brown300);
     font-size: 0.85rem;
 }
 
@@ -144,7 +144,7 @@
 }
 
 .notification-list::-webkit-scrollbar-thumb {
-    background: #d8cebf;
+    background: var(--ds-palette-border200);
     border-radius: 2px;
 }
 
@@ -178,7 +178,7 @@
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background-color: #faf0eb;
+    background-color: var(--ds-palette-cream200);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -203,7 +203,7 @@
 
 .notification-time {
     font-size: 0.7rem;
-    color: #a39083;
+    color: var(--ds-palette-brown300);
 }
 
 /* Mobile offcanvas notification */

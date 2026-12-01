@@ -42,16 +42,16 @@
 }
 
 .profile-stamp--pending {
-  border-color: #c9a84c;
+  border-color: var(--ds-palette-gold);
   opacity: 1;
 }
 
 .profile-stamp--pending i {
-  color: #c9a84c;
+  color: var(--ds-palette-gold);
 }
 
 .profile-stamp--pending span {
-  color: #c9a84c;
+  color: var(--ds-palette-gold);
 }
 
 /* Collector file card */
@@ -156,7 +156,7 @@
   font-family: var(--account-font-sans);
   font-size: 0.78rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--ds-palette-white);
   cursor: pointer;
   transition:
     transform 0.15s ease,
@@ -194,7 +194,7 @@
 }
 
 .collector-data-box {
-  background: #fff;
+  background: var(--ds-palette-white);
   border: 1px solid var(--account-border);
   border-radius: 8px;
   padding: 0.65rem 0.85rem;
@@ -231,7 +231,7 @@
 
 .collector-section-header {
   background: var(--account-red);
-  color: #fff;
+  color: var(--ds-palette-white);
   font-family: var(--account-font-sans);
   font-size: 0.68rem;
   border-radius: 10px 10px 0 0;
@@ -344,7 +344,7 @@
   top: calc(100% + 4px);
   left: 0;
   z-index: 200;
-  background: #fff;
+  background: var(--ds-palette-white);
   border: 1px solid var(--account-border);
   border-radius: 10px;
   box-shadow: 0 8px 24px rgba(61, 39, 29, 0.13);
@@ -413,7 +413,7 @@
   border: none;
   border-radius: 10px;
   background: var(--account-red);
-  color: #fff;
+  color: var(--ds-palette-white);
   font-family: var(--account-font-sans);
   font-size: 0.85rem;
   font-weight: 600;
@@ -511,7 +511,7 @@
 }
 
 .profile-danger-zone-icon i {
-  color: #fff;
+  color: var(--ds-palette-white);
   font-size: 1.1rem;
 }
 
@@ -558,7 +558,7 @@
 
 .profile-btn-deactivate:hover {
   background: var(--account-red);
-  color: #fff;
+  color: var(--ds-palette-white);
   transform: translateY(-1px);
 }
 
@@ -581,7 +581,7 @@
 }
 
 .delete-account-modal {
-  background: #ffffff;
+  background: var(--ds-palette-white);
   border-radius: 24px;
   box-shadow: 0 24px 60px rgba(61, 39, 29, 0.18);
   border: 1px solid rgba(229, 205, 186, 0.7);
@@ -614,7 +614,7 @@
   height: 32px;
   border-radius: 50%;
   border: 1px solid var(--account-border);
-  background: #fff;
+  background: var(--ds-palette-white);
   color: var(--account-brown-muted);
   cursor: pointer;
   display: flex;
@@ -686,7 +686,7 @@
 
 .delete-account-modal-btn--delete {
   background: var(--account-red);
-  color: #ffffff;
+  color: var(--ds-palette-white);
   border-color: var(--account-red);
 }
 

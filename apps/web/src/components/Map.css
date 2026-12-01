@@ -17,7 +17,7 @@
 	margin: 0;
 	line-height: 1.4;
 	color: #8a7a6b;
-	background: var(--icon-bg, #f8ebe6);
+	background: var(--icon-bg, var(--ds-palette-cream300));
 }
 
 /* Pin de evento */
@@ -28,7 +28,7 @@
 
 .desvan-pin i {
 	font-size: 36px;
-	color: var(--text-red, #7b2416);
+	color: var(--text-red, var(--ds-palette-red700));
 	filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
 }
 
@@ -39,8 +39,8 @@
 	height: 20px;
 	box-sizing: border-box;
 	border-radius: 50%;
-	background: #2f6fde;
-	border: 3px solid #fff;
+	background: var(--ds-palette-blue);
+	border: 3px solid var(--ds-palette-white);
 	box-shadow: 0 0 0 6px rgba(47, 111, 222, 0.25), 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
@@ -56,7 +56,7 @@
 	min-width: 160px;
 	font-family: var(--font-sans);
 	line-height: 1.35;
-	color: var(--text-dark, #3d271d);
+	color: var(--text-dark, var(--ds-palette-brown900));
 }
 
 .desvan-popup strong {
@@ -73,8 +73,8 @@
 	align-self: flex-start;
 	padding: 0.3rem 0.75rem;
 	border-radius: 6px;
-	background: var(--text-red, #7b2416);
-	color: #fff !important;
+	background: var(--text-red, var(--ds-palette-red700));
+	color: var(--ds-palette-white) !important;
 	text-decoration: none;
 	font-size: 0.8rem;
 	font-weight: 600;

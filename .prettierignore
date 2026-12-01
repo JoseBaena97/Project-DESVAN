@@ -1,0 +1,13 @@
+.venv
+venv
+node_modules
+dist
+build
+.expo
+android
+ios
+package-lock.json
+Pipfile.lock
+migrations
+src/**/*.py
+*.md

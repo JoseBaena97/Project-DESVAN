@@ -22,7 +22,7 @@
 .reservation-card {
   display: grid;
   grid-template-columns: 200px 1fr 200px;
-  background: #fff;
+  background: var(--ds-palette-white);
   border-radius: 14px;
   overflow: hidden;
   box-shadow: 0 2px 14px rgba(61, 39, 29, 0.07);
@@ -173,7 +173,7 @@
   border: none;
   border-radius: 8px;
   background: var(--account-red);
-  color: #fff;
+  color: var(--ds-palette-white);
   font-family: var(--account-font-sans);
   font-size: 0.78rem;
   font-weight: 600;
@@ -190,7 +190,7 @@
   padding: 0.55rem 0.75rem;
   border: 1.5px solid var(--account-red);
   border-radius: 8px;
-  background: #fff;
+  background: var(--ds-palette-white);
   color: var(--account-red);
   font-family: var(--account-font-sans);
   font-size: 0.75rem;
@@ -203,14 +203,14 @@
 
 .reservation-btn-secondary:hover {
   background: var(--account-red);
-  color: #fff;
+  color: var(--ds-palette-white);
 }
 
 /* Summary widget */
 .reservations-summary {
   flex: 0 0 240px;
   width: 240px;
-  background: #fff;
+  background: var(--ds-palette-white);
   border-radius: 14px;
   padding: 1.35rem 1.25rem;
   box-shadow: 0 2px 14px rgba(61, 39, 29, 0.07);
