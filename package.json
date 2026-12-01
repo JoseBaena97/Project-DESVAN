@@ -15,7 +15,10 @@
 		"start": "npm run dev -w @desvan/web",
 		"build": "npm run build -w @desvan/web",
 		"preview": "npm run preview -w @desvan/web",
-		"lint": "npm run lint --workspaces --if-present"
+		"lint": "eslint .",
+		"lint:fix": "eslint . --fix",
+		"format": "prettier --write .",
+		"format:check": "prettier --check ."
 	},
 	"author": {
 		"name": "Jose Baena",
@@ -27,5 +30,14 @@
 			"url": "https://github.com/Alicia2202"
 		}
 	],
-	"license": "ISC"
+	"license": "ISC",
+	"devDependencies": {
+		"@eslint/js": "^9.39.5",
+		"eslint": "^9.39.5",
+		"eslint-config-prettier": "^10.1.9",
+		"eslint-plugin-react": "^7.37.5",
+		"eslint-plugin-react-hooks": "^7.1.1",
+		"globals": "^17.14.0",
+		"prettier": "^3.10.1"
+	}
 }

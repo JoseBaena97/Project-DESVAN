@@ -3,65 +3,53 @@ import { authHeader, tokenStorage } from "../storage/index.js";
 const authService = {};
 
 authService.auth = async (FormData) => {
-  try {
-    const resp = await fetch(getApiUrl() + "auth", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(FormData),
-    });
-     if (!resp.ok) {
-      const errorData = await resp.json().catch(() => null);
-      const error = new Error("Auth Error");
-      error.response = {
-        status: resp.status,
-        data: errorData
-      };
-      throw error;
-    }
-    const data = await resp.json(); //se cuela solo la info necesaria
-
-    if (data.access_token) await tokenStorage.set(data.access_token);
-    return data;
-  } catch (error) {
+  const resp = await fetch(getApiUrl() + "auth", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(FormData),
+  });
+   if (!resp.ok) {
+    const errorData = await resp.json().catch(() => null);
+    const error = new Error("Auth Error");
+    error.response = {
+      status: resp.status,
+      data: errorData
+    };
     throw error;
   }
+  const data = await resp.json(); //se cuela solo la info necesaria
+
+  if (data.access_token) await tokenStorage.set(data.access_token);
+  return data;
 };
 
 authService.forgotPassword = async (email) => {
-  try {
-    const resp = await fetch(getApiUrl() + "auth/forgot-password", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ email }),
-    });
-    if (!resp.ok) throw new Error("Error al enviar enlace de recuperación");
-    return await resp.json();
-  } catch (error) {
-    throw error;
-  }
+  const resp = await fetch(getApiUrl() + "auth/forgot-password", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ email }),
+  });
+  if (!resp.ok) throw new Error("Error al enviar enlace de recuperación");
+  return await resp.json();
 };
 
 authService.resetPassword = async (token, password) => {
-  try {
-    const resp = await fetch(getApiUrl() + "auth/reset-password", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ token, password }),
-    });
-    if (!resp.ok) {
-      const data = await resp.json().catch(() => null);
-      throw new Error(data?.msg || "Error al actualizar contraseña");
-    }
-    return await resp.json();
-  } catch (error) {
-    throw error;
+  const resp = await fetch(getApiUrl() + "auth/reset-password", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ token, password }),
+  });
+  if (!resp.ok) {
+    const data = await resp.json().catch(() => null);
+    throw new Error(data?.msg || "Error al actualizar contraseña");
   }
+  return await resp.json();
 };
 
 authService.getMe = async () => {
