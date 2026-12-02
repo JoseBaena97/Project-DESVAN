@@ -58,6 +58,23 @@ export default [
         languageOptions: { globals: { ...globals.browser } },
     },
 
+    // Móvil: React Native (Expo). process.env.EXPO_PUBLIC_* lo sustituye Expo al compilar
+    {
+        files: ["apps/mobile/**/*.{js,jsx}"],
+        languageOptions: {
+            globals: {
+                __DEV__: "readonly",
+                process: "readonly",
+                fetch: "readonly",
+                console: "readonly",
+                setTimeout: "readonly",
+                clearTimeout: "readonly",
+                FormData: "readonly",
+                AbortController: "readonly",
+            },
+        },
+    },
+
     // Configuración de herramientas (vite.config.js, etc.): Node
     {
         files: ["**/*.config.{js,mjs,cjs}", "**/vite.config.js"],

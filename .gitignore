@@ -5,6 +5,7 @@
 !.gitignore
 !.prettierrc.json
 !.prettierignore
+!apps/mobile/.gitignore
 !.env.example
 !.vscode
 
