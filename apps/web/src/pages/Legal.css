@@ -2,7 +2,8 @@
 .legal-page {
   background: var(--bg-main);
   color: var(--text-dark);
-  padding: 3rem 1rem 4rem;
+  /* 83px = altura del navbar fijo (igual que Home, Explore, CreateEvent...) */
+  padding: calc(83px + 3rem) 1rem 4rem;
 }
 
 .legal-page-inner {

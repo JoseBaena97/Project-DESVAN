@@ -3,7 +3,7 @@ import "./Legal.css";
 
 // TODO: sustituir por el correo real de contacto antes de publicar en Play Store
 const CONTACT_EMAIL = "privacidad@el-desvan.com";
-const LAST_UPDATED = "11 de noviembre de 2026";
+const LAST_UPDATED = "3 de diciembre de 2026";
 
 const DATA_ROWS = [
 	["Cuenta", "Email, nombre de usuario y contraseña (guardada cifrada).", "Crear tu cuenta e iniciar sesión."],
@@ -14,7 +14,8 @@ const DATA_ROWS = [
 ];
 
 const PROVIDERS = [
-	["Render", "Alojamiento de la web, la API y la base de datos."],
+	["Vercel", "Alojamiento de la web y la API."],
+	["Supabase", "Base de datos, en servidores de la Unión Europea (Irlanda)."],
 	["Cloudinary", "Almacenamiento de las imágenes que subes."],
 	["Geoapify (datos de OpenStreetMap)", "Mapas y autocompletado de direcciones."],
 	["Proveedor de correo (SMTP)", "Envío de emails de recuperación de contraseña."],
