@@ -88,6 +88,12 @@ export const CreateEvent = () => {
                         formattedData.end_time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
                     }
                     formattedData.category_id = evt.event_categories?.[0]?.category?.id ?? "";
+                    // la API devuelve null en los campos vacíos; un <input> necesita ""
+                    const inputFields = ["title", "description", "event_type", "exact_address", "max_capacity",
+                        "start_date", "end_date", "start_time", "end_time"];
+                    for (const field of inputFields) {
+                        if (formattedData[field] == null) formattedData[field] = "";
+                    }
                     setEventData((prev) => ({ ...prev, ...formattedData }));
 
                     if (evt.event_tags?.length > 0) {

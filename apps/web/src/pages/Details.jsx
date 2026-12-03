@@ -153,7 +153,11 @@ export const Details = () => {
       setIsReserved(true);
       setEvent((prevEvent) => ({
         ...prevEvent,
-        reservations: [...(prevEvent.reservations || []), resp.reservation],
+        // si se reactivó una reserva cancelada, sustituirla en vez de duplicarla
+        reservations: [
+          ...(prevEvent.reservations || []).filter((r) => r.id !== resp.reservation.id),
+          resp.reservation,
+        ],
       }));
     }
 
@@ -438,9 +442,9 @@ export const Details = () => {
               <div className="sidebar-info-item">
                 <i className="fa-regular fa-calendar"></i>
                 <div>
-                  <strong>
+                  <span>
                     {event.start_time ? new Date(event.start_time).toLocaleDateString() : ""}
-                  </strong>
+                  </span>
                   {event.end_time && event.start_time && " - "}
                   <span>
                     {event.end_time ? new Date(event.end_time).toLocaleDateString() : ""}
@@ -451,9 +455,9 @@ export const Details = () => {
               <div className="sidebar-info-item">
                 <i className="fa-regular fa-clock"></i>
                 <div>
-                  <strong>
+                  <span>
                     {event.start_time ? new Date(event.start_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : ""}
-                  </strong>
+                  </span>
                   {event.end_time && event.start_time && " - "}
                   <span>
                     {event.end_time ? new Date(event.end_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : ""}

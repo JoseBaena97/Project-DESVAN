@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { userService } from "@desvan/shared/services";
+import logoBw from "../assets/img/logo_bw.png";
 import "./PublicProfile.css";
 import "./Explore.css";
 
@@ -154,9 +155,9 @@ export const PublicProfile = () => {
               <div key={event.id} className="event-card">
                 <div className="event-img-wrapper">
                   <img
-                    src={event.image_url?.cover}
+                    src={event.image_url?.cover || event.image_url?.gallery?.[0] || logoBw}
                     alt={event.title}
-                    className="event-img"
+                    className={`event-img${!(event.image_url?.cover || event.image_url?.gallery?.[0]) ? " img-fallback" : ""}`}
                   />
                 </div>
                 <div className="event-card-body">
