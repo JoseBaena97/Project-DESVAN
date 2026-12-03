@@ -107,12 +107,27 @@ def create_reservation():
         if confirmed_count >= event.max_capacity:
             return jsonify({"message": "Event has reached maximum capacity"}), 400
 
-    new_reservation = Reservation(
-        user_id=user.id,
-        event_id=event.id,
-        status=ReservationStatus.confirmed
-    )
-    db.session.add(new_reservation)
+    # Si el usuario ya canceló una reserva de este evento, se reactiva en vez de
+    # crear otra: así hay una sola reserva por usuario y evento y deja de contar
+    # como cancelada.
+    cancelled_reservation = db.session.execute(
+        db.select(Reservation).where(
+            (Reservation.user_id == user.id) &
+            (Reservation.event_id == event.id) &
+            (Reservation.status == ReservationStatus.cancelled)
+        ).order_by(Reservation.id.desc())
+    ).scalars().first()
+
+    if cancelled_reservation:
+        new_reservation = cancelled_reservation
+        new_reservation.status = ReservationStatus.confirmed
+    else:
+        new_reservation = Reservation(
+            user_id=user.id,
+            event_id=event.id,
+            status=ReservationStatus.confirmed
+        )
+        db.session.add(new_reservation)
 
     db.session.add(Notification(
         user_id=event.seller_id,

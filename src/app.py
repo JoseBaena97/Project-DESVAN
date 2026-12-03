@@ -30,6 +30,9 @@ else:
     app.config['SQLALCHEMY_DATABASE_URI'] = "sqlite:////tmp/test.db"
 
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+# El pooler de Supabase cierra las conexiones inactivas: comprobar cada
+# conexión antes de usarla y renovarlas cada 5 min evita 500 esporádicos.
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {"pool_pre_ping": True, "pool_recycle": 300}
 jwt_secret = os.getenv("JWT_SECRET_KEY")
 if not jwt_secret:
     if ENV == "production":

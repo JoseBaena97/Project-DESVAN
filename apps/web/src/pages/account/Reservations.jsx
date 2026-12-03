@@ -48,7 +48,15 @@ export const Reservations = () => {
 		const fetchReservations = async () => {
 			try {
 				const data = await reservationService.getReservationsByUser(store.user.id);
-				setReservations(data || []);
+				// Una reserva cancelada no cuenta si el usuario volvió a reservar ese
+				// evento (datos de antes de que el backend reactivara la cancelada).
+				const list = data || [];
+				const reservedAgain = new Set(
+					list.filter((r) => r.status !== "cancelled").map((r) => r.event?.id)
+				);
+				setReservations(
+					list.filter((r) => r.status !== "cancelled" || !reservedAgain.has(r.event?.id))
+				);
 			} catch (error) {
 				// silently fail — reservations remain empty
 			} finally {
@@ -74,10 +82,12 @@ export const Reservations = () => {
 
 	const activeCount = reservations.filter((r) => r.status === "confirmed" && !isEventEnded(r) && !isEventCancelled(r)).length;
 	const completedCount = reservations.filter((r) => r.status === "attended" || (r.status === "confirmed" && isEventEnded(r) && !isEventCancelled(r))).length;
+	const cancelledCount = reservations.filter((r) => matchesTab(r, "Canceladas")).length;
 
 	const summary = [
 		{ label: "Reservas activas", value: `${activeCount}` },
 		{ label: "Completadas", value: `${completedCount}` },
+		{ label: "Canceladas", value: `${cancelledCount}` },
 		{ label: "Total reservas", value: `${reservations.length}` },
 	];
 
