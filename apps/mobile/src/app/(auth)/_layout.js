@@ -1,14 +1,14 @@
-// Flujo de autenticación (E3-04): se abre como modal sobre las pestañas.
-import { router, Stack } from "expo-router";
+// Flujo de autenticación: se abre como modal sobre las pestañas.
+//   login ⇄ registro (se sustituyen entre sí) · login → recuperar
+import { Stack } from "expo-router";
 import { Pressable } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors, fontSizes } from "@desvan/shared/theme";
 import { fontFamily } from "../../lib/fonts";
-
-// Cierra el modal; si se abrió sin historial (enlace directo), va a Explorar
-const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
+import { useCloseAuth } from "../../lib/auth";
 
 function CloseButton() {
+    const close = useCloseAuth();
     return (
         <Pressable
             onPress={close}
@@ -28,7 +28,7 @@ export default function AuthLayout() {
             screenOptions={{
                 headerStyle: { backgroundColor: colors.background },
                 headerShadowVisible: false,
-                headerTintColor: colors.primary,
+                headerTintColor: colors.text,
                 headerTitleStyle: {
                     fontFamily: fontFamily("serif"),
                     fontSize: fontSizes.xl,
@@ -38,7 +38,8 @@ export default function AuthLayout() {
             }}
         >
             <Stack.Screen name="login" options={{ title: "Iniciar sesión", headerLeft: CloseButton }} />
-            <Stack.Screen name="registro" options={{ title: "Crear cuenta" }} />
+            <Stack.Screen name="registro" options={{ title: "Crear cuenta", headerLeft: CloseButton }} />
+            <Stack.Screen name="recuperar" options={{ title: "Recuperar contraseña" }} />
         </Stack>
     );
 }
