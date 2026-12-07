@@ -68,11 +68,11 @@ El proyecto se construyó como una aplicación real de producción: autenticaci�
 - **Flask-Admin** — panel administrativo a nivel de datos
 - **Cloudinary SDK** — almacenamiento y entrega de imágenes
 - **Werkzeug** — hashing seguro de contraseñas
-- **Gunicorn** — servidor WSGI de producción
+- **Gunicorn** — servidor WSGI (opcional, para servir Flask fuera de Vercel)
 
 ### Base de datos e infraestructura
-- **PostgreSQL** (producción) / **SQLite** (desarrollo local)
-- **Render.com** — despliegue continuo (backend + frontend)
+- **PostgreSQL en Supabase** (producción, región UE) / **SQLite** (desarrollo local)
+- **Vercel** — despliegue continuo de la web y la API desde `main`
 
 ---
 
@@ -99,7 +99,7 @@ Project-DESVAN/                   # Monorepo (npm workspaces)
 │
 ├── src/
 │   ├── app.py                    # Entry point de Flask (config JWT, Mail, CORS, DB)
-│   ├── wsgi.py                   # Entry point para Gunicorn (producción)
+│   ├── wsgi.py                   # Entry point WSGI para Gunicorn (opcional)
 │   ├── api/                      # Backend
 │   │   ├── models.py             # Modelos SQLAlchemy (User, Event, Reservation...)
 │   │   ├── routes.py             # Registro del blueprint principal
@@ -113,7 +113,7 @@ Project-DESVAN/                   # Monorepo (npm workspaces)
 │   │       └── upload.py, email_service.py
 │
 ├── migrations/                   # Migraciones de base de datos (Alembic)
-├── render.yaml, render_build.sh  # Configuración de despliegue en Render
+├── api/index.py, vercel.json     # Despliegue en Vercel (API serverless + web estática)
 └── Pipfile / package.json        # Dependencias backend / workspaces del monorepo
 ```
 
@@ -204,7 +204,18 @@ CLOUDINARY_API_SECRET=
 
 ## 📦 Despliegue
 
-Desplegado en **Render.com** mediante `render.yaml`: `render_build.sh` compila el frontend con Vite e instala las dependencias de Python, y el servicio aplica las migraciones y arranca Flask con Gunicorn, que sirve también el frontend compilado.
+Desplegado en **Vercel**, que publica automáticamente cada merge a `main` (configuración en `vercel.json`):
+
+- **Web:** `npm run build` compila el frontend con Vite y se sirve como estático desde `apps/web/dist`.
+- **API:** `api/index.py` expone la app de Flask como función serverless de Python en `/api/*`.
+- **Base de datos:** PostgreSQL en **Supabase**. La app se conecta con el usuario `desvan_app` (solo datos, sin permisos sobre la estructura).
+
+Las migraciones **no** se aplican en el despliegue. Cuando haya cambios en los modelos, se lanzan a mano con el usuario propietario (`MIGRATIONS_DATABASE_URL`):
+
+```bash
+flask db upgrade
+flask secure-db
+```
 
 ---
 

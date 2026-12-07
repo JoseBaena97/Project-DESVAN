@@ -18,7 +18,7 @@ export function configureApi({ baseUrl } = {}) {
 	backendUrl = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
 }
 
-// Raíz del backend, con barra final: "https://el-desvan.onrender.com/"
+// Raíz del backend, con barra final: "https://desvan-chi.vercel.app/"
 export function getBackendUrl() {
 	if (!backendUrl) {
 		throw new Error('API sin configurar: llama a configureApi({ baseUrl }) al arrancar la app');
@@ -26,7 +26,7 @@ export function getBackendUrl() {
 	return backendUrl;
 }
 
-// Base de los endpoints versionados: "https://el-desvan.onrender.com/api/v1/"
+// Base de los endpoints versionados: "https://desvan-chi.vercel.app/api/v1/"
 //   fetch(getApiUrl() + 'event/public')
 export function getApiUrl() {
 	return getBackendUrl() + API_PREFIX;

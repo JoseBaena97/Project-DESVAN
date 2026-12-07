@@ -89,10 +89,6 @@ def _cors_origins():
             "http://localhost:8081",   # Expo (web / dev server)
             "https://localhost",       # Expo / WebView
         ]
-    # Render define esta variable con la URL pública del servicio
-    render_url = os.getenv("RENDER_EXTERNAL_URL")
-    if render_url:
-        origins.append(render_url.rstrip("/"))
     if ENV == "development":
         # GitHub Codespaces: https://<nombre>-3000.app.github.dev
         origins.append(r"https://.*-3000\.app\.github\.dev")

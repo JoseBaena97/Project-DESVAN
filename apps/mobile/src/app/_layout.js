@@ -2,25 +2,62 @@ import "../lib/setup";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colors } from "@desvan/shared/theme";
+import { StoreProvider, useStore } from "../lib/store";
+import { useStartup } from "../lib/startup";
+import { SLOW_MESSAGE } from "../lib/network";
+import { ErrorState, Loader, Screen } from "../components/ui";
+
+// Las pestañas quedan siempre debajo, aunque la app se abra directamente en
+// otra ruta (recarga en Expo Go o un enlace a /login): así "cerrar" tiene
+// adónde volver.
+export const unstable_settings = {
+    anchor: "(tabs)",
+};
 
 export default function RootLayout() {
     return (
-        <>
+        <StoreProvider>
             <StatusBar style="dark" />
-            <Stack
-                screenOptions={{
-                    headerStyle: { backgroundColor: colors.background },
-                    headerTintColor: colors.primary,
-                    headerTitleStyle: { color: colors.text },
-                    contentStyle: { backgroundColor: colors.background },
-                }}
-            >
-                <Stack.Screen name="index" options={{ title: "El Desván" }} />
-            </Stack>
-        </>
+            <App />
+        </StoreProvider>
     );
 }
 
-// Las fuentes de marca (fonts.serif, fonts.sans de @desvan/shared/theme) se
-// cargarán con expo-font en los componentes UI base (E3-05). Hasta entonces se
-// usa la fuente del sistema.
+// Navegación:
+//   (tabs)  → Explorar, Favoritos, Reservas y Perfil
+//   (auth)  → login y registro, como modal sobre las pestañas
+function App() {
+    const { dispatch } = useStore();
+    const startup = useStartup(dispatch);
+
+    if (startup.status !== "ready") {
+        return (
+            <Screen safe padded={false}>
+                {startup.status === "error" ? (
+                    <ErrorState
+                        title="No podemos conectar"
+                        message={startup.error}
+                        onRetry={startup.retry}
+                    />
+                ) : (
+                    <Loader
+                        fullScreen
+                        message={startup.slow ? SLOW_MESSAGE : "Abriendo El Desván…"}
+                    />
+                )}
+            </Screen>
+        );
+    }
+
+    return (
+        <Stack
+            screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: colors.background },
+            }}
+        >
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="(auth)" options={{ presentation: "modal" }} />
+        </Stack>
+    );
+}

@@ -6,10 +6,10 @@
 5,1,Story,Política de privacidad pública,"Página /privacidad con datos recogidos (ubicación, fotos, email). Ref: E1-04.",2,app-movil,web,sprint-1
 6,1,Story,Revisar CORS y orígenes permitidos,"Permitir https://localhost (Expo) y el dominio web; dejar de aceptar cualquier origen. Ref: E1-05.",1,app-movil,api,sprint-1
 7,1,Story,Modelo PushToken y endpoint de registro,"Tabla + migración Alembic; POST/DELETE /api/push-tokens. Ref: E1-06.",3,app-movil,api,sprint-6
-8,1,Story,Endpoint de salud y mitigar cold start de Render,"GET /api/health; valorar plan de pago o ping programado. Ref: E1-07.",2,app-movil,api,sprint-6
+8,1,Story,Endpoint de salud y evitar la pausa de Supabase,"GET /api/health; ping programado (Vercel Cron) para que Supabase no se pause tras 7 días sin actividad. Ref: E1-07.",2,app-movil,api,sprint-6
 9,,Epic,E2 · Monorepo y código compartido,"Reorganizar el repo para que web y móvil compartan services, store y design tokens.",,app-movil,,
 10,9,Story,Configurar npm workspaces en la raíz,package.json raíz con apps/* y packages/*. Ref: E2-01.,2,app-movil,shared,sprint-1
-11,9,Story,Mover el front a apps/web,"Ajustar vite.config.js, render_build.sh y render.yaml; la web debe seguir desplegando. Depende de: E2-01. Ref: E2-02.",3,app-movil,web,sprint-1
+11,9,Story,Mover el front a apps/web,"Ajustar vite.config.js y la configuración de despliegue; la web debe seguir desplegando. Depende de: E2-01. Ref: E2-02.",3,app-movil,web,sprint-1
 12,9,Story,Crear packages/shared,"Paquete @desvan/shared con exports para services, store y utils. Depende de: E2-01. Ref: E2-03.",2,app-movil,shared,sprint-1
 13,9,Story,Abstraer el almacenamiento del token,"tokenStorage.get/set/remove asíncrono; sustituir los localStorage directos en services, store y componentes. Depende de: E2-03. Ref: E2-04.",5,app-movil,shared,sprint-2
 14,9,Story,URL del backend inyectable,"Los services reciben la URL vía configure(); la web pasa VITE_BACKEND_URL. Depende de: E2-03. Ref: E2-05.",3,app-movil,shared,sprint-2
@@ -57,7 +57,7 @@
 56,55,Story,Bandeja de notificaciones in-app,"Lista, marcar como leídas y contador en la pestaña. Depende de: E4-04. Ref: E8-01.",3,app-movil,mobile,sprint-6
 57,55,Story,Push: permisos y registro del token,"expo-notifications; envía el token a la API al iniciar sesión. Depende de: E1-06. Ref: E8-02.",3,app-movil,mobile,sprint-6
 58,55,Story,Envío de push desde Flask,"Expo Push API en nueva reserva, reseña recibida y evento cancelado. Depende de: E1-06. Ref: E8-03.",5,app-movil,api,sprint-7
-59,55,Story,Recordatorio 24 h antes del evento,Tarea programada (cron job en Render) que envía el push. Depende de: E8-03. Ref: E8-04.,5,app-movil,api,sprint-7
+59,55,Story,Recordatorio 24 h antes del evento,Tarea programada (Vercel Cron) que envía el push. Depende de: E8-03. Ref: E8-04.,5,app-movil,api,sprint-7
 60,55,Story,Deep links y Android App Links,Esquema eldesvan:// + assetlinks.json en el dominio web. Depende de: E3-01. Ref: E8-05.,3,app-movil,mobile,sprint-7
 61,55,Story,Recuperar contraseña abre la app,El enlace del email lleva a la pantalla de nueva contraseña. Depende de: E8-05. Ref: E8-06.,2,app-movil,mobile,sprint-7
 62,55,Story,Pulsar una notificación abre su pantalla,Navegación al evento o reserva correspondiente. Depende de: E8-02. Ref: E8-07.,2,app-movil,mobile,sprint-7
