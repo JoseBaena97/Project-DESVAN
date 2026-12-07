@@ -1,2 +1,12 @@
-// Pendiente: se rellenará durante el refactor de E2 (ver docs/plan-app-movil.md).
-export {};
+// Utilidades comunes a la web y a la app.
+export {
+    EMAIL_PATTERN,
+    PASSWORD_MIN_LENGTH,
+    USERNAME_PATTERN,
+    authErrorMessage,
+    firstError,
+    hasErrors,
+    validateEmail,
+    validateLogin,
+    validateRegister,
+} from "./validation.js";
