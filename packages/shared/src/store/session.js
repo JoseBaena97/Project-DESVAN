@@ -10,7 +10,7 @@ import authService from '../services/auth.service.js';
 // Ambas dejan userLoading: false.
 //
 // Solo se borra el token si la API dice que ya no vale (401/422). Si el
-// backend no responde (sin red, Render arrancando…) se conserva para
+// backend no responde (sin red, servidor arrancando…) se conserva para
 // reintentar en la siguiente apertura.
 export async function restoreSession(dispatch) {
 	const token = await tokenStorage.get();

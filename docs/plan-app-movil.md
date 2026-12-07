@@ -92,12 +92,12 @@ Project-DESVAN/
     "preview": {
       "android": { "buildType": "apk" },
       "distribution": "internal",
-      "env": { "EXPO_PUBLIC_BACKEND_URL": "https://<staging>.onrender.com/" }
+      "env": { "EXPO_PUBLIC_BACKEND_URL": "https://<preview>.vercel.app/" }
     },
     "production": {
       "android": { "buildType": "app-bundle" },
       "autoIncrement": true,
-      "env": { "EXPO_PUBLIC_BACKEND_URL": "https://<produccion>.onrender.com/" }
+      "env": { "EXPO_PUBLIC_BACKEND_URL": "https://desvan-chi.vercel.app/" }
     }
   },
   "submit": {
@@ -210,7 +210,7 @@ La API de Flask es el contrato común: compatibilidad entre versiones y requisit
 | E1-04 | Política de privacidad pública | Web | 2 | S1 | — |
 | E1-05 | Revisar CORS y orígenes permitidos | Backend | 1 | S1 | — |
 | E1-06 | Modelo PushToken y endpoint de registro | Backend | 3 | S6 | — |
-| E1-07 | Endpoint de salud y mitigar cold start de Render | Backend | 2 | S6 | — |
+| E1-07 | Endpoint de salud y evitar la pausa de Supabase | Backend | 2 | S6 | — |
 
 ### E2 · Monorepo y código compartido (28 pts)
 
