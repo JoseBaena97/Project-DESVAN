@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate,useLocation, Link } from "react-router-dom";
 import useGlobalReducer from "../hooks/useGlobalReducer";
 import { authService } from "@desvan/shared/services";
+import { authErrorMessage, firstError, hasErrors, validateLogin, validateRegister } from "@desvan/shared/utils";
 import "./Login.css";
 
 
@@ -37,25 +38,16 @@ export const Login = () => {
   // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.email.trim()) {
-      showErrorAlert("Por favor, ingresa un correo electrónico.");
+    const errors = formData.type === "register" ? validateRegister(formData) : validateLogin(formData);
+    if (hasErrors(errors)) {
+      showErrorAlert(firstError(errors));
       return;
     }
 
-    if (!formData.password.trim()) {
-      showErrorAlert("Por favor, ingresa una contraseña.");
-      return;
-    }
-
-    if (formData.type === "register" && !formData.username.trim()) {
-      showErrorAlert("Por favor, ingresa un nombre de usuario.");
-      return;
-    }
-    
     showErrorAlert(null);
     dispatch({ type: 'setLoading', payload: true });
 
-    const payload = { ...formData, username: formData.username.trim() };
+    const payload = { ...formData, username: formData.username.trim(), email: formData.email.trim() };
 
     authService.auth(payload).then((data) => {
       //Para register y autologin
@@ -76,38 +68,7 @@ export const Login = () => {
         navigate(data.data?.is_admin ? '/backoffice' : returnPath, { replace: true });
       })
       .catch((err) => {
-        //Manejar errores específicos del backend
-        if (err.response) {
-          const status = err.response.status;
-          const data = err.response.data;
-          if (formData.type === "register") {
-            if (status === 409 || (data && (data.msg === "Username already exists" || data.msg === "Username already taken"))) {
-              showErrorAlert("Este nombre de usuario ya existe. Por favor, elige otro.");
-              return;
-            }
-          if (status === 400 || (data && data.msg === "Missing username in request")) {
-            showErrorAlert("Por favor, ingresa un nombre de usuario.");
-              return;
-            }
-          if (status === 403 || (data && data.msg === "User already exists")) {
-              showErrorAlert("Este correo electrónico ya está registrado.");
-              return;
-            }
-        }else {
-            if (status === 404 || status === 401 || (data && (data.msg === "User not found" || data.msg === "Invalid credentials"))) {
-              showErrorAlert("El correo o las credenciales son inválidas.");
-              return;
-            }
-            if (status === 403 && data && data.msg === "Esta cuenta ha sido desactivada") {
-              showErrorAlert("Esta cuenta ha sido desactivada. Para reactivarla contacte con soporte: suport@desvan.com");
-              return;
-            }
-          }
-        }
-
-        showErrorAlert(err.message || "Error inesperado.");
-
-
+        showErrorAlert(authErrorMessage(err, formData.type) ?? (err.message || "Error inesperado."));
       })
       .finally(() => {
         dispatch({ type: 'setLoading', payload: false });

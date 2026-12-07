@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { authService } from "@desvan/shared/services";
+import { validateEmail } from "@desvan/shared/utils";
 import useGlobalReducer from "../hooks/useGlobalReducer";
 import "./Login.css";
 
@@ -15,15 +16,16 @@ export const ForgotPassword = () => {
     showErrorAlert(null);
     setMessage("");
 
-    if (!email.trim()) {
-      showErrorAlert("Por favor, ingresa un correo electrónico.");
+    const emailError = validateEmail(email);
+    if (emailError) {
+      showErrorAlert(emailError);
       return;
     }
 
     dispatch({ type: 'setLoading', payload: true });
 
     try {
-      const data = await authService.forgotPassword(email);
+      const data = await authService.forgotPassword(email.trim());
       setMessage(data?.msg || "Si el email existe, recibirás un enlace para restablecer tu contraseña.");
     } catch (err) {
       showErrorAlert(err.message || "Error enviando el correo de recuperación.");

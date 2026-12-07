@@ -1,33 +1,26 @@
-// Perfil: datos básicos del usuario y cerrar sesión.
-import { useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { authService } from "@desvan/shared/services";
+// Perfil (privada): datos básicos del usuario y cerrar sesión.
+import { StyleSheet } from "react-native";
 import { colors } from "@desvan/shared/theme";
 import { useStore } from "../../lib/store";
-import { LoginPrompt } from "../../components/LoginPrompt";
+import { confirmLogout } from "../../lib/auth";
+import { AuthGate } from "../../components/AuthGate";
 import { Avatar, Badge, Button, Card, Screen, Text } from "../../components/ui";
 
 export default function Profile() {
+    return (
+        <AuthGate
+            icon="person-outline"
+            title="Tu cuenta"
+            message="Inicia sesión o crea una cuenta para reservar, guardar favoritos y publicar eventos."
+        >
+            <ProfileContent />
+        </AuthGate>
+    );
+}
+
+function ProfileContent() {
     const { store, dispatch } = useStore();
-    const [leaving, setLeaving] = useState(false);
-
-    if (!store.auth || !store.user) {
-        return (
-            <LoginPrompt
-                icon="person-outline"
-                title="Tu cuenta"
-                message="Inicia sesión o crea una cuenta para reservar, guardar favoritos y publicar eventos."
-            />
-        );
-    }
-
     const { user } = store;
-
-    const logout = async () => {
-        setLeaving(true);
-        await authService.logout(); // borra el token de SecureStore
-        dispatch({ type: "logout" });
-    };
 
     return (
         <Screen scroll>
@@ -40,15 +33,12 @@ export default function Profile() {
                 {user.is_verified && <Badge label="Verificado" variant="success" icon="checkmark-circle" />}
             </Card>
 
-            <View style={styles.actions}>
-                <Button
-                    title="Cerrar sesión"
-                    variant="secondary"
-                    icon="log-out-outline"
-                    loading={leaving}
-                    onPress={logout}
-                />
-            </View>
+            <Button
+                title="Cerrar sesión"
+                variant="secondary"
+                icon="log-out-outline"
+                onPress={() => confirmLogout(dispatch)}
+            />
 
             <Text variant="small" align="center" color={colors.textSubtle}>
                 El Desván · versión de desarrollo
@@ -59,5 +49,4 @@ export default function Profile() {
 
 const styles = StyleSheet.create({
     header: { alignItems: "center", gap: 8 },
-    actions: { gap: 12 },
 });
