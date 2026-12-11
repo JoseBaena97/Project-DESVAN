@@ -198,6 +198,29 @@ class Event (db.Model):  # ESTA TABLA DEBE IR ARRIBA?
             "image_url": self.image_url,
         }
 
+    def list_serialize(self):
+        """Tarjeta del listado de eventos (app móvil): solo lo necesario.
+
+        La dirección de los eventos privados no se muestra en el listado.
+        """
+        is_public = self.event_type == EventType.publico
+        return {
+            "id": self.id,
+            "title": self.title,
+            "image_url": self.image_url,
+            "event_type": self.event_type.value,
+            "status": self.status.value,
+            "start_date": self.start_date.isoformat() if self.start_date else None,
+            "end_date": self.end_date.isoformat() if self.end_date else None,
+            "start_time": self.start_time.isoformat() if self.start_time else None,
+            "end_time": self.end_time.isoformat() if self.end_time else None,
+            "exact_address": self.exact_address if is_public else None,
+            "categories": [
+                {"id": ec.category.id, "name": ec.category.name}
+                for ec in self.event_categories if ec.category
+            ],
+        }
+
     def profile_event_serialize(self):
         return {
             "id": self.id,
