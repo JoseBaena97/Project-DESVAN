@@ -1,7 +1,9 @@
 from flask import request, jsonify, current_app
 from api.routes import api
 from api.models import db, Event, EventType, EventStatus, User, EventCategory, EventTag, Category, Tag, Reservation, ReservationStatus, Notification, NotificationType
-from datetime import datetime
+from datetime import datetime, timezone
+from sqlalchemy import func
+from sqlalchemy.orm import selectinload
 from api.auth_helpers import login_required, current_user
 
 
@@ -10,6 +12,42 @@ def get_events_public():
     events = db.session.execute(db.select(Event)).scalars().all()
     transformed = [event.public_serialize() for event in events]
     return jsonify({"success": True, "data": transformed}), 200
+
+
+@api.route("/event/list", methods=['GET'])
+def get_events_list():
+    """Listado paginado de próximos eventos (app móvil).
+
+    Query: page (desde 1) y per_page (máx. 50). Devuelve has_more para
+    saber si hay más páginas. Excluye eventos cancelados, finalizados y
+    los que ya han terminado; ordena por fecha de inicio.
+    """
+    page = max(request.args.get('page', default=1, type=int), 1)
+    per_page = min(max(request.args.get('per_page', default=20, type=int), 1), 50)
+
+    today = datetime.now(timezone.utc).replace(
+        hour=0, minute=0, second=0, microsecond=0)
+    starts = func.coalesce(Event.start_date, Event.start_time)
+    ends = func.coalesce(Event.end_date, Event.start_date, Event.start_time)
+
+    query = (
+        db.select(Event)
+        .where(Event.status == EventStatus.active)
+        .where((ends >= today) | (ends.is_(None)))
+        .order_by(starts.asc().nulls_last(), Event.id.asc())
+        .options(selectinload(Event.event_categories).selectinload(EventCategory.category))
+        .offset((page - 1) * per_page)
+        .limit(per_page + 1)
+    )
+    events = db.session.execute(query).scalars().all()
+
+    return jsonify({
+        "success": True,
+        "data": [event.list_serialize() for event in events[:per_page]],
+        "page": page,
+        "per_page": per_page,
+        "has_more": len(events) > per_page,
+    }), 200
 
 
 @api.route("/event/private", methods=['GET'])

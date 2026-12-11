@@ -38,6 +38,16 @@ const getEventsPublic = async () => {
     // silently fail — callers handle undefined return
   }
 };
+// Listado paginado de próximos eventos (app móvil). A diferencia del resto,
+// lanza el error para que la pantalla distinga "sin conexión" de "sin eventos".
+//   const { data, has_more } = await eventService.getEventsList({ page: 2 });
+const getEventsList = async ({ page = 1, perPage = 20 } = {}) => {
+  const params = new URLSearchParams({ page: String(page), per_page: String(perPage) });
+  const resp = await fetch(getApiUrl() + "event/list?" + params);
+  if (!resp.ok) throw new Error(`Error getting events list (${resp.status})`);
+  return resp.json();
+};
+
 const getEvents = async () => {
   try {
     const resp = await fetch(getApiUrl() + "event/private", {
@@ -186,6 +196,7 @@ export default {
   createEvent,
   getEvents,
   getEventsPublic,
+  getEventsList,
   getEvent,
   updateEvent,
   reactivateEvent,
