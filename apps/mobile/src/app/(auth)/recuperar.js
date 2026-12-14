@@ -27,10 +27,11 @@ export default function ForgotPassword() {
             await authService.forgotPassword(email.trim());
             setSent(true);
         } catch (err) {
+            // Sin conexión: aviso de red. Si responde el servidor, su mensaje.
             setFormError(
                 err instanceof TypeError
                     ? describeError(err)
-                    : "No se ha podido enviar el correo. Inténtalo de nuevo en un momento.",
+                    : err.message || "No se ha podido enviar el correo. Inténtalo de nuevo en un momento.",
             );
         } finally {
             setSending(false);

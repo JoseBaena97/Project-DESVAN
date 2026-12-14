@@ -33,7 +33,11 @@ authService.forgotPassword = async (email) => {
     },
     body: JSON.stringify({ email }),
   });
-  if (!resp.ok) throw new Error("Error al enviar enlace de recuperación");
+  if (!resp.ok) {
+    // El backend explica el motivo (p. ej. que no se ha podido enviar el correo)
+    const data = await resp.json().catch(() => null);
+    throw new Error(data?.msg || "Error al enviar enlace de recuperación");
+  }
   return await resp.json();
 };
 
