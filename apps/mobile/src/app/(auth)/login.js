@@ -1,10 +1,12 @@
 // Inicio de sesión (E4-01): JWT guardado en SecureStore, sesión persistente.
+// Mismo diseño y textos que el login de la web.
 import { useRef, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 import { router } from "expo-router";
-import { colors } from "@desvan/shared/theme";
+import { palette } from "@desvan/shared/theme";
 import { authErrorMessage, hasErrors, validateLogin } from "@desvan/shared/utils";
-import { Button, Input, Screen, Text } from "../../components/ui";
+import { Button, Input, Text } from "../../components/ui";
+import { AuthCard, AuthSwitch, MonoText } from "../../components/AuthCard";
 import { FormError } from "../../components/FormError";
 import { login, useCloseAuth } from "../../lib/auth";
 import { describeError } from "../../lib/network";
@@ -42,16 +44,18 @@ export default function Login() {
     };
 
     return (
-        <Screen scroll contentStyle={styles.content}>
-            <View style={styles.intro}>
-                <Text variant="title">Bienvenido de nuevo</Text>
-                <Text variant="caption">Entra para reservar, guardar favoritos y publicar tus eventos.</Text>
-            </View>
-
+        <AuthCard
+            icon="cube"
+            title="Iniciar sesión"
+            subtitle="Presente sus credenciales para acceder a la sala de artefactos."
+            onBack={close}
+            valueProps
+        >
             <FormError message={formError} />
 
             <Input
-                label="Correo electrónico"
+                font="authSans"
+                label="Email"
                 icon="mail-outline"
                 placeholder="correo@ejemplo.com"
                 value={form.email}
@@ -67,9 +71,17 @@ export default function Login() {
             />
             <Input
                 ref={passwordRef}
+                font="authSans"
                 label="Contraseña"
-                icon="lock-closed-outline"
-                placeholder="Tu contraseña"
+                labelRight={
+                    <Pressable onPress={() => router.push("/recuperar")} hitSlop={8} accessibilityRole="link">
+                        <Text font="authSansMedium" color={palette.brown500} style={styles.forgot}>
+                            ¿Olvidaste tu contraseña?
+                        </Text>
+                    </Pressable>
+                }
+                icon="lock-closed"
+                placeholder="••••••••"
                 value={form.password}
                 onChangeText={update("password")}
                 error={errors.password}
@@ -81,34 +93,21 @@ export default function Login() {
                 onSubmitEditing={submit}
             />
 
-            <Pressable
-                onPress={() => router.push("/recuperar")}
-                style={styles.forgot}
-                hitSlop={8}
-                accessibilityRole="link"
-            >
-                <Text variant="label" color={colors.primary}>
-                    ¿Olvidaste tu contraseña?
-                </Text>
-            </Pressable>
+            <Button
+                title="Entrar al Desván"
+                font="authSansBold"
+                uppercase
+                iconRight="arrow-forward"
+                onPress={submit}
+                loading={sending}
+            />
 
-            <Button title="Entrar" icon="log-in-outline" onPress={submit} loading={sending} />
-
-            <View style={styles.footer}>
-                <Text variant="caption">¿No tienes cuenta?</Text>
-                <Pressable onPress={() => router.replace("/registro")} hitSlop={8} accessibilityRole="link">
-                    <Text variant="label" color={colors.primary}>
-                        Crear cuenta
-                    </Text>
-                </Pressable>
-            </View>
-        </Screen>
+            <MonoText>o continúa con</MonoText>
+            <AuthSwitch question="¿Eres nuevo?" action="Registrarse" onPress={() => router.replace("/registro")} />
+        </AuthCard>
     );
 }
 
 const styles = StyleSheet.create({
-    content: { paddingTop: 8 },
-    intro: { gap: 4, marginBottom: 8 },
-    forgot: { alignSelf: "flex-end" },
-    footer: { flexDirection: "row", justifyContent: "center", gap: 6, marginTop: 8 },
+    forgot: { fontSize: 13, textDecorationLine: "underline" },
 });

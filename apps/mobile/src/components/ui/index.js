@@ -4,10 +4,11 @@
 export { Avatar } from "./Avatar";
 export { Badge } from "./Badge";
 export { Button } from "./Button";
-export { Card } from "./Card";
+export { Card, CardTitle } from "./Card";
 export { EmptyState } from "./EmptyState";
 export { ErrorState } from "./ErrorState";
 export { Input } from "./Input";
 export { Loader } from "./Loader";
+export { PageHeader, TitleLine } from "./PageHeader";
 export { Screen } from "./Screen";
 export { Text } from "./Text";

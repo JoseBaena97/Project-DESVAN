@@ -1,6 +1,6 @@
 // Formato de fechas de los eventos en español, en la zona horaria del móvil.
-//   formatEventDate(event)  → "sáb, 13 dic · 10:00"           (tarjeta)
-//                           → "13 – 14 dic · 10:00"            (varios días)
+//   formatEventDate(event)  → "sáb, 13 dic · 10:00 - 14:00"   (tarjeta)
+//                           → "13 – 14 dic · 10:00 - 14:00"    (varios días)
 //   formatEventDays(event)  → "sábado, 13 de diciembre"        (detalle)
 //                           → "Del 13 al 14 de diciembre"
 //   formatEventHours(event) → "10:00 – 14:00", "Desde las 10:00" o null
@@ -27,6 +27,7 @@ export function formatEventDate(event) {
 
     const end = toDate(event?.end_date);
     const time = toDate(event?.start_time);
+    const endTime = toDate(event?.end_time);
 
     let day;
     if (end && !sameDay(start, end)) {
@@ -38,7 +39,9 @@ export function formatEventDate(event) {
         day = dayFormat.format(start);
     }
 
-    return time ? `${day} · ${timeFormat.format(time)}` : day;
+    if (!time) return day;
+    const hours = endTime ? `${timeFormat.format(time)} - ${timeFormat.format(endTime)}` : timeFormat.format(time);
+    return `${day} · ${hours}`;
 }
 
 export function formatEventDays(event) {
@@ -62,4 +65,27 @@ export function formatEventHours(event) {
     if (!start) return null;
     const end = toDate(event?.end_time);
     return end ? `${timeFormat.format(start)} – ${timeFormat.format(end)}` : `Desde las ${timeFormat.format(start)}`;
+}
+
+// Hace cuánto llegó una notificación, como en la campana de la web:
+//   "Ahora mismo", "Hace 5 min", "Hace 3 h" o "12 dic, 18:30"
+const agoFormat = new Intl.DateTimeFormat("es-ES", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+});
+
+export function formatTimeAgo(value, now = Date.now()) {
+    if (!value) return "";
+    // la API manda fechas UTC sin zona: se interpretan como UTC
+    const iso = /Z$|[+-]\d\d:?\d\d$/.test(value) ? value : `${value}Z`;
+    const date = toDate(iso);
+    if (!date) return "";
+    const seconds = Math.floor((now - date.getTime()) / 1000);
+    if (seconds < 60) return "Ahora mismo";
+    if (seconds < 3600) return `Hace ${Math.floor(seconds / 60)} min`;
+    if (seconds < 86400) return `Hace ${Math.floor(seconds / 3600)} h`;
+    return agoFormat.format(date);
 }

@@ -9,6 +9,11 @@
 //   />
 //
 // fetchPage(page) debe devolver { data: [...], has_more: boolean }.
+//
+// Con filtros, pasa una clave que cambie con ellos: al cambiar, la lista se
+// vacía y se recarga desde la página 1 (replacing = true mientras tanto),
+// sin volver a la carga de pantalla completa.
+//   const list = usePaginatedList(fetchPage, JSON.stringify(filters));
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SLOW_AFTER_MS, describeError } from "./network";
 
@@ -20,6 +25,7 @@ const initialState = {
     slow: false,
     error: null, // error de la primera carga
     refreshing: false,
+    replacing: false, // recargando la lista porque han cambiado los filtros
     loadingMore: false,
     loadMoreError: null, // error al pedir la página siguiente (se muestra al pie)
 };
@@ -31,7 +37,7 @@ function appendUnique(items, next) {
     return [...items, ...next.filter((item) => !seen.has(item.id))];
 }
 
-export function usePaginatedList(fetchPage) {
+export function usePaginatedList(fetchPage, key = "") {
     const [state, setState] = useState(initialState);
     const fetchRef = useRef(fetchPage);
     fetchRef.current = fetchPage;
@@ -45,13 +51,13 @@ export function usePaginatedList(fetchPage) {
     const loadFirstPage = useCallback(async (mode) => {
         const current = ++generation.current;
         busy.current = true;
-        setState((prev) =>
-            mode === "refresh"
-                ? { ...prev, refreshing: true, loadMoreError: null }
-                : { ...initialState },
-        );
+        setState((prev) => {
+            if (mode === "refresh") return { ...prev, refreshing: true, loadMoreError: null };
+            if (mode === "replace") return { ...initialState, loading: false, replacing: true };
+            return { ...initialState };
+        });
         const timer =
-            mode === "refresh"
+            mode !== "initial"
                 ? null
                 : setTimeout(
                       () => setState((prev) => (prev.loading ? { ...prev, slow: true } : prev)),
@@ -112,14 +118,19 @@ export function usePaginatedList(fetchPage) {
 
     const retryMore = useCallback(() => loadMore({ force: true }), [loadMore]);
 
+    // Primera carga y, después, recarga cada vez que cambia la clave
+    const firstKey = useRef(true);
     useEffect(() => {
-        loadFirstPage("initial");
-    }, [loadFirstPage]);
+        loadFirstPage(firstKey.current ? "initial" : "replace");
+        firstKey.current = false;
+    }, [loadFirstPage, key]);
 
     return {
         ...state,
         refresh: useCallback(() => loadFirstPage("refresh"), [loadFirstPage]),
         retry: useCallback(() => loadFirstPage("initial"), [loadFirstPage]),
+        // reintentar sin pantalla completa (errores tras cambiar los filtros)
+        reload: useCallback(() => loadFirstPage("replace"), [loadFirstPage]),
         loadMore,
         retryMore,
     };

@@ -22,7 +22,7 @@ export function Avatar({ uri, name = "", size = 48, style }) {
 
     return (
         <View style={[circle, styles.fallback, style]} accessibilityLabel={name || "Perfil"}>
-            <Text variant="heading" color={colors.primary} style={{ fontSize: size * 0.42, lineHeight: size * 0.55 }}>
+            <Text font="sansBold" color={colors.avatarText} style={{ fontSize: size * 0.34, lineHeight: size * 0.46 }}>
                 {name.trim().charAt(0).toUpperCase() || "?"}
             </Text>
         </View>
@@ -30,9 +30,9 @@ export function Avatar({ uri, name = "", size = 48, style }) {
 }
 
 const styles = StyleSheet.create({
-    image: { backgroundColor: colors.iconBackground },
+    image: { backgroundColor: colors.avatarBackground },
     fallback: {
-        backgroundColor: colors.iconBackground,
+        backgroundColor: colors.avatarBackground,
         alignItems: "center",
         justifyContent: "center",
     },

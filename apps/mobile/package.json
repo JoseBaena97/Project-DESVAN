@@ -12,7 +12,9 @@
   },
   "dependencies": {
     "@desvan/shared": "*",
+    "@expo-google-fonts/courier-prime": "^0.4.1",
     "@expo-google-fonts/dm-serif-text": "^0.4.1",
+    "@expo-google-fonts/outfit": "^0.4.3",
     "@expo-google-fonts/space-grotesk": "^0.4.1",
     "@expo/vector-icons": "^15.0.2",
     "@shopify/flash-list": "~2.3.2",
