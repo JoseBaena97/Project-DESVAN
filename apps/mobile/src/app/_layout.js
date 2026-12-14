@@ -1,11 +1,12 @@
 import "../lib/setup";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { colors } from "@desvan/shared/theme";
+import { colors, fontSizes } from "@desvan/shared/theme";
 import { StoreProvider, useStore } from "../lib/store";
 import { useStartup } from "../lib/startup";
 import { SLOW_MESSAGE } from "../lib/network";
 import { ErrorState, Loader, Screen } from "../components/ui";
+import { fontFamily } from "../lib/fonts";
 
 // Las pestañas quedan siempre debajo, aunque la app se abra directamente en
 // otra ruta (recarga en Expo Go o un enlace a /login): así "cerrar" tiene
@@ -26,6 +27,7 @@ export default function RootLayout() {
 // Navegación:
 //   (tabs)  → Explorar, Favoritos, Reservas y Perfil
 //   (auth)  → login y registro, como modal sobre las pestañas
+//   evento/[id] → detalle de un evento, encima de las pestañas
 function App() {
     const { dispatch } = useStore();
     const startup = useStartup(dispatch);
@@ -58,6 +60,17 @@ function App() {
         >
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="(auth)" options={{ presentation: "modal" }} />
+            <Stack.Screen
+                name="evento/[id]"
+                options={{
+                    headerShown: true,
+                    title: "Evento",
+                    headerStyle: { backgroundColor: colors.background },
+                    headerShadowVisible: false,
+                    headerTintColor: colors.text,
+                    headerTitleStyle: { fontFamily: fontFamily("serif"), fontSize: fontSizes.xl, color: colors.text },
+                }}
+            />
         </Stack>
     );
 }
