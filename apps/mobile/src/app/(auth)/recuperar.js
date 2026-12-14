@@ -1,11 +1,14 @@
 // Recuperar contraseña (E4-03). Envía el email; el enlace abre la web para
 // elegir la nueva contraseña (hasta que existan deep links en el sprint 7).
+// Diseño y textos de la web (ForgotPassword.jsx).
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 import { router } from "expo-router";
+import { colors } from "@desvan/shared/theme";
 import { authService } from "@desvan/shared/services";
 import { validateEmail } from "@desvan/shared/utils";
-import { Button, EmptyState, Input, Screen, Text } from "../../components/ui";
+import { Button, Input, Text } from "../../components/ui";
+import { AuthCard } from "../../components/AuthCard";
 import { FormError } from "../../components/FormError";
 import { describeError } from "../../lib/network";
 
@@ -13,19 +16,22 @@ export default function ForgotPassword() {
     const [email, setEmail] = useState("");
     const [error, setError] = useState(null);
     const [formError, setFormError] = useState(null);
+    const [sent, setSent] = useState(null);
     const [sending, setSending] = useState(false);
-    const [sent, setSent] = useState(false);
 
     const submit = async () => {
         const found = validateEmail(email);
         setError(found);
         setFormError(null);
+        setSent(null);
         if (found) return;
 
         setSending(true);
         try {
             await authService.forgotPassword(email.trim());
-            setSent(true);
+            setSent(
+                `Si existe una cuenta con ${email.trim()}, te hemos enviado un enlace para elegir una contraseña nueva. El enlace se abre en la web.`,
+            );
         } catch (err) {
             // Sin conexión: aviso de red. Si responde el servidor, su mensaje.
             setFormError(
@@ -38,33 +44,19 @@ export default function ForgotPassword() {
         }
     };
 
-    if (sent) {
-        return (
-            <Screen>
-                <EmptyState
-                    icon="mail-outline"
-                    title="Revisa tu correo"
-                    message={`Si existe una cuenta con ${email.trim()}, te hemos enviado un enlace para elegir una contraseña nueva. El enlace se abre en la web.`}
-                    action={{ label: "Volver a iniciar sesión", icon: "log-in-outline", onPress: () => router.back() }}
-                    style={{ flex: 1 }}
-                />
-            </Screen>
-        );
-    }
-
     return (
-        <Screen scroll contentStyle={styles.content}>
-            <View style={styles.intro}>
-                <Text variant="title">¿Olvidaste tu contraseña?</Text>
-                <Text variant="caption">
-                    Escribe el correo de tu cuenta y te enviaremos un enlace para crear una nueva.
-                </Text>
-            </View>
-
+        <AuthCard
+            icon="mail-open"
+            title="Recuperar contraseña"
+            subtitle="Ingresa tu email para recibir el enlace de restablecimiento."
+            onBack={() => router.back()}
+        >
+            <FormError message={sent} tone="success" />
             <FormError message={formError} />
 
             <Input
-                label="Correo electrónico"
+                font="authSans"
+                label="Email"
                 icon="mail-outline"
                 placeholder="correo@ejemplo.com"
                 value={email}
@@ -81,12 +73,18 @@ export default function ForgotPassword() {
                 onSubmitEditing={submit}
             />
 
-            <Button title="Enviar enlace" icon="paper-plane-outline" onPress={submit} loading={sending} />
-        </Screen>
+            <Button title="Enviar enlace" font="authSansBold" onPress={submit} loading={sending} />
+
+            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="link" style={styles.back}>
+                <Text font="authSansBold" color={colors.primary} style={styles.backText}>
+                    Volver a iniciar sesión
+                </Text>
+            </Pressable>
+        </AuthCard>
     );
 }
 
 const styles = StyleSheet.create({
-    content: { paddingTop: 8 },
-    intro: { gap: 4, marginBottom: 8 },
+    back: { alignSelf: "center" },
+    backText: { fontSize: 15 },
 });

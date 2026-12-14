@@ -69,8 +69,12 @@ export default [
                 console: "readonly",
                 setTimeout: "readonly",
                 clearTimeout: "readonly",
+                setInterval: "readonly",
+                clearInterval: "readonly",
                 FormData: "readonly",
                 AbortController: "readonly",
+                // imágenes locales: require("../assets/…png")
+                require: "readonly",
             },
         },
     },

@@ -1,11 +1,10 @@
 // Utilidades de sesión para las pantallas de la app.
-import { Alert } from "react-native";
 import { router, useNavigation } from "expo-router";
 import { authService } from "@desvan/shared/services";
 
 // Cierra el modal de autenticación entero (aunque dentro haya varias
 // pantallas, p. ej. login → recuperar). Si se abrió sin historial
-// (enlace directo), va a Explorar.
+// (enlace directo), va a Inicio.
 export function useCloseAuth() {
     const navigation = useNavigation();
     return () => {
@@ -34,17 +33,9 @@ export async function register(dispatch, { username, email, password }) {
     return login(dispatch, { email, password });
 }
 
-// Pide confirmación, borra el token y vacía la sesión (E4-04).
-export function confirmLogout(dispatch) {
-    Alert.alert("Cerrar sesión", "¿Seguro que quieres salir de tu cuenta?", [
-        { text: "Cancelar", style: "cancel" },
-        {
-            text: "Cerrar sesión",
-            style: "destructive",
-            onPress: async () => {
-                await authService.logout();
-                dispatch({ type: "logout" });
-            },
-        },
-    ]);
+// Borra el token y vacía la sesión (E4-04). La confirmación la pide la
+// pantalla con ConfirmModal.
+export async function logout(dispatch) {
+    await authService.logout();
+    dispatch({ type: "logout" });
 }

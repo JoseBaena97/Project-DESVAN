@@ -36,6 +36,20 @@ export const palette = {
     sand400: "#eedfc5",
     sand500: "#eedec5",
 
+    // tonos de secciones concretas de la web
+    sand600: "#f1dabe", // barra de navegación
+    sand250: "#f8e5ca", // portada de inicio
+    sand150: "#f5e9d3", // tarjeta "Descubre más"
+    sand350: "#e7d5bb", // borde discontinuo de avisos
+    cream250: "#f5eedf", // recuadro de la mascota en la portada
+    cream125: "#faf5ee", // tarjeta de promoción del detalle
+    cream160: "#faf6f0", // píldoras de datos del detalle
+    cream175: "#fdf6ec", // aviso de aforo limitado
+    peach100: "#fdeedc", // fondo de la inicial del avatar
+    brown450: "#8c5b3e", // inicial del avatar
+    brown250: "#bfaea2", // texto de ejemplo en los campos
+    starGold: "#f0b73a", // estrellas de valoración
+
     // bordes
     border100: "#ddd3c7",
     border200: "#d8cebf",
@@ -68,11 +82,27 @@ export const colors = {
     sidebar: palette.sand100,
     activeBackground: palette.sand200,
     iconBackground: palette.cream300,
+    header: palette.sand600, // barra superior
+    hero: palette.sand250, // portada
+    heroCard: palette.cream250,
+    discover: palette.sand150,
+    promo: palette.cream125,
+    chip: palette.cream160, // píldoras de datos
+    notice: palette.cream175, // avisos destacados (aforo)
+    noticeBorder: palette.sand350,
+    authCard: palette.cream150, // tarjeta de login y registro
+    authBackground: palette.cream50,
+    avatarBackground: palette.peach100,
+    avatarText: palette.brown450,
+    cardBorder: palette.cream200, // borde suave de las tarjetas blancas
 
     text: palette.brown900,
     textMuted: palette.brown600,
     textSubtle: palette.brown400,
     textOnPrimary: palette.white,
+    textSoft: palette.brown700, // párrafos largos
+    placeholder: palette.brown250,
+    iconMuted: palette.brown300, // iconos dentro de los campos
 
     primary: palette.red700,
     primaryHover: palette.red800,
@@ -83,6 +113,7 @@ export const colors = {
     borderFocus: palette.border300,
 
     accent: palette.gold,
+    star: palette.starGold,
     userLocation: palette.blue,
 
     success: palette.success,

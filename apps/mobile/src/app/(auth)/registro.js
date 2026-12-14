@@ -1,16 +1,15 @@
 // Registro (E4-02): mismas validaciones que la web (@desvan/shared/utils)
-// y sesión iniciada automáticamente al terminar.
+// y sesión iniciada automáticamente al terminar. Diseño y textos de la web.
 import { useRef, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { colors } from "@desvan/shared/theme";
 import {
     PASSWORD_MIN_LENGTH,
     authErrorMessage,
     hasErrors,
     validateRegister,
 } from "@desvan/shared/utils";
-import { Button, Input, Screen, Text } from "../../components/ui";
+import { Button, Input } from "../../components/ui";
+import { AuthCard, AuthSwitch } from "../../components/AuthCard";
 import { FormError } from "../../components/FormError";
 import { register, useCloseAuth } from "../../lib/auth";
 import { describeError } from "../../lib/network";
@@ -49,18 +48,20 @@ export default function Register() {
     };
 
     return (
-        <Screen scroll contentStyle={styles.content}>
-            <View style={styles.intro}>
-                <Text variant="title">Únete a El Desván</Text>
-                <Text variant="caption">Descubre rastros y mercadillos, reserva plaza y publica los tuyos.</Text>
-            </View>
-
+        <AuthCard
+            icon="cube"
+            title="Regístrate"
+            subtitle="Presente sus credenciales para acceder a la sala de artefactos."
+            onBack={close}
+            valueProps
+        >
             <FormError message={formError} />
 
             <Input
-                label="Nombre de usuario"
+                font="authSans"
+                label="Username"
                 icon="person-outline"
-                placeholder="Cómo te verán los demás"
+                placeholder="Tu nombre de usuario"
                 value={form.username}
                 onChangeText={update("username")}
                 error={errors.username}
@@ -73,7 +74,8 @@ export default function Register() {
             />
             <Input
                 ref={emailRef}
-                label="Correo electrónico"
+                font="authSans"
+                label="Email"
                 icon="mail-outline"
                 placeholder="correo@ejemplo.com"
                 value={form.email}
@@ -89,9 +91,10 @@ export default function Register() {
             />
             <Input
                 ref={passwordRef}
+                font="authSans"
                 label="Contraseña"
-                icon="lock-closed-outline"
-                placeholder="Elige una contraseña"
+                icon="lock-closed"
+                placeholder="••••••••"
                 value={form.password}
                 onChangeText={update("password")}
                 error={errors.password}
@@ -104,22 +107,16 @@ export default function Register() {
                 onSubmitEditing={submit}
             />
 
-            <Button title="Crear cuenta" icon="person-add-outline" onPress={submit} loading={sending} />
+            <Button
+                title="Unirse al Desván"
+                font="authSansBold"
+                uppercase
+                iconRight="arrow-forward"
+                onPress={submit}
+                loading={sending}
+            />
 
-            <View style={styles.footer}>
-                <Text variant="caption">¿Ya tienes cuenta?</Text>
-                <Pressable onPress={() => router.replace("/login")} hitSlop={8} accessibilityRole="link">
-                    <Text variant="label" color={colors.primary}>
-                        Iniciar sesión
-                    </Text>
-                </Pressable>
-            </View>
-        </Screen>
+            <AuthSwitch question="¿Ya tienes cuenta?" action="Iniciar sesión" onPress={() => router.replace("/login")} />
+        </AuthCard>
     );
 }
-
-const styles = StyleSheet.create({
-    content: { paddingTop: 8 },
-    intro: { gap: 4, marginBottom: 8 },
-    footer: { flexDirection: "row", justifyContent: "center", gap: 6, marginTop: 8 },
-});

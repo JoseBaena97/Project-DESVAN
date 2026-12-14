@@ -41,8 +41,15 @@ const getEventsPublic = async () => {
 // Listado paginado de próximos eventos (app móvil). A diferencia del resto,
 // lanza el error para que la pantalla distinga "sin conexión" de "sin eventos".
 //   const { data, has_more } = await eventService.getEventsList({ page: 2 });
-const getEventsList = async ({ page = 1, perPage = 20 } = {}) => {
+// Filtros opcionales (los mismos que Explorar en la web):
+//   category: id · tags: [ids] (todas) · date: hoy | finde | semana | mes
+//   sort: proximos | hot | novedades | activos | valorados
+const getEventsList = async ({ page = 1, perPage = 20, category, tags, date, sort } = {}) => {
   const params = new URLSearchParams({ page: String(page), per_page: String(perPage) });
+  if (category) params.set("category", String(category));
+  if (tags?.length) params.set("tags", tags.join(","));
+  if (date) params.set("date", date);
+  if (sort) params.set("sort", sort);
   const resp = await fetch(getApiUrl() + "event/list?" + params);
   if (!resp.ok) throw new Error(`Error getting events list (${resp.status})`);
   return resp.json();

@@ -1,12 +1,14 @@
 // Galería del detalle de evento (E5-03): portada y fotos, deslizando en horizontal.
-//   <EventGallery images={[cover, ...gallery]} height={260} />
+//   <EventGallery images={[cover, ...gallery]} height={260} width={340} />
+// Sin width ocupa todo el ancho de la pantalla.
 import { useCallback, useState } from "react";
 import { FlatList, StyleSheet, View, useWindowDimensions } from "react-native";
 import { colors, radii, spacing } from "@desvan/shared/theme";
 import { EventImage } from "./EventImage";
 
-export function EventGallery({ images, height = 260 }) {
-    const { width } = useWindowDimensions();
+export function EventGallery({ images, height = 260, width: fixedWidth }) {
+    const window = useWindowDimensions();
+    const width = fixedWidth ?? window.width;
     const [index, setIndex] = useState(0);
     const photos = images.filter(Boolean);
 
@@ -17,7 +19,7 @@ export function EventGallery({ images, height = 260 }) {
 
     // Sin fotos: un único hueco de respaldo
     if (photos.length <= 1) {
-        return <EventImage uri={photos[0]} style={{ width, height }} iconSize={48} />;
+        return <EventImage uri={photos[0]} style={{ width, height }} />;
     }
 
     return (
@@ -25,7 +27,7 @@ export function EventGallery({ images, height = 260 }) {
             <FlatList
                 data={photos}
                 keyExtractor={(uri, i) => `${i}-${uri}`}
-                renderItem={({ item }) => <EventImage uri={item} style={{ width, height }} iconSize={48} />}
+                renderItem={({ item }) => <EventImage uri={item} style={{ width, height }} />}
                 horizontal
                 pagingEnabled
                 showsHorizontalScrollIndicator={false}

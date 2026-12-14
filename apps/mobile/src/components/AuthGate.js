@@ -4,13 +4,14 @@
 //   <AuthGate icon="heart-outline" title="Tus favoritos" message="…">
 //       …contenido privado…
 //   </AuthGate>
+//   <AuthGate mascot={images.mascotFavorites} …>   ← mascota en vez de icono
 import { useStore } from "../lib/store";
 import { LoginPrompt } from "./LoginPrompt";
 
-export function AuthGate({ icon, title, message, children }) {
+export function AuthGate({ icon, mascot, title, message, children }) {
     const { store } = useStore();
     if (!store.auth || !store.user) {
-        return <LoginPrompt icon={icon} title={title} message={message} />;
+        return <LoginPrompt icon={icon} mascot={mascot} title={title} message={message} />;
     }
     return children;
 }

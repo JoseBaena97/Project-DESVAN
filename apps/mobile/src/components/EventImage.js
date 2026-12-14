@@ -1,18 +1,19 @@
-// Foto de un evento con hueco de respaldo si no hay foto o no carga.
+// Foto de un evento. Sin foto, o si no carga, el logo en gris de El Desván,
+// como en la web.
 //   <EventImage uri={event.image_url?.cover} style={{ height: 168 }} />
 // El estado de error va por URL: si FlashList recicla la celda con otra foto,
 // el key cambia y empieza de cero.
 import { useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors } from "@desvan/shared/theme";
+import { images } from "../lib/images";
 
-function EventImageBase({ uri, style, iconSize = 36 }) {
+function EventImageBase({ uri, style }) {
     const [failed, setFailed] = useState(false);
     if (!uri || failed) {
         return (
-            <View style={[styles.placeholder, style]}>
-                <Ionicons name="image-outline" size={iconSize} color={colors.textSubtle} />
+            <View style={[styles.placeholder, style]} accessibilityLabel="Evento sin foto">
+                <Image source={images.logoBw} style={styles.logo} resizeMode="contain" />
             </View>
         );
     }
@@ -33,5 +34,6 @@ export function EventImage(props) {
 
 const styles = StyleSheet.create({
     image: { backgroundColor: colors.iconBackground },
-    placeholder: { alignItems: "center", justifyContent: "center", backgroundColor: colors.iconBackground },
+    placeholder: { alignItems: "center", justifyContent: "center", backgroundColor: colors.surface, padding: 16 },
+    logo: { width: "100%", height: "100%" },
 });
