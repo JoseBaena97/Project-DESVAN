@@ -1,9 +1,14 @@
 // Formato de fechas de los eventos en español, en la zona horaria del móvil.
-//   formatEventDate(event) → "sáb, 13 dic · 10:00"
-//                          → "13 – 14 dic · 10:00"   (varios días)
+//   formatEventDate(event)  → "sáb, 13 dic · 10:00"           (tarjeta)
+//                           → "13 – 14 dic · 10:00"            (varios días)
+//   formatEventDays(event)  → "sábado, 13 de diciembre"        (detalle)
+//                           → "Del 13 al 14 de diciembre"
+//   formatEventHours(event) → "10:00 – 14:00", "Desde las 10:00" o null
 
 const dayFormat = new Intl.DateTimeFormat("es-ES", { weekday: "short", day: "numeric", month: "short" });
 const shortFormat = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" });
+const longDayFormat = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long" });
+const dayMonthFormat = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long" });
 const timeFormat = new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit", hour12: false });
 
 const toDate = (value) => {
@@ -34,4 +39,27 @@ export function formatEventDate(event) {
     }
 
     return time ? `${day} · ${timeFormat.format(time)}` : day;
+}
+
+export function formatEventDays(event) {
+    const start = toDate(event?.start_date) ?? toDate(event?.start_time);
+    if (!start) return "Fecha por confirmar";
+
+    const end = toDate(event?.end_date);
+    if (!end || sameDay(start, end)) {
+        const text = longDayFormat.format(start);
+        return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+    const from =
+        start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()
+            ? String(start.getDate())
+            : dayMonthFormat.format(start);
+    return `Del ${from} al ${dayMonthFormat.format(end)}`;
+}
+
+export function formatEventHours(event) {
+    const start = toDate(event?.start_time);
+    if (!start) return null;
+    const end = toDate(event?.end_time);
+    return end ? `${timeFormat.format(start)} – ${timeFormat.format(end)}` : `Desde las ${timeFormat.format(start)}`;
 }

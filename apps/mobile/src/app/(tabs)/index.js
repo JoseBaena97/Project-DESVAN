@@ -3,6 +3,7 @@
 // por categoría llegan en E5-02; de momento las categorías solo se muestran.
 import { useCallback } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
+import { router } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 import { colors, spacing } from "@desvan/shared/theme";
 import { eventService } from "@desvan/shared/services";
@@ -19,7 +20,7 @@ export default function Explore() {
     const list = usePaginatedList(fetchEvents);
     const categories = useRequest(() => eventService.getCategories());
 
-    const renderItem = useCallback(({ item }) => <EventCard event={item} />, []);
+    const renderItem = useCallback(({ item }) => <EventCard event={item} onPress={openEvent} />, []);
 
     if (list.loading) return <Loader fullScreen message={list.slow ? SLOW_MESSAGE : "Buscando eventos…"} />;
     if (list.error) return <ErrorState message={list.error} onRetry={list.retry} />;
@@ -57,6 +58,8 @@ export default function Explore() {
 }
 
 const keyExtractor = (item) => String(item.id);
+
+const openEvent = (event) => router.push(`/evento/${event.id}`);
 
 function Separator() {
     return <View style={styles.separator} />;
