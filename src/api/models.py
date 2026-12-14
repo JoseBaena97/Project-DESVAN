@@ -207,6 +207,8 @@ class Event (db.Model):  # ESTA TABLA DEBE IR ARRIBA?
         return {
             "id": self.id,
             "title": self.title,
+            # la tarjeta enseña dos líneas: no hace falta mandar la descripción entera
+            "description": self.description[:200] if self.description else None,
             "image_url": self.image_url,
             "event_type": self.event_type.value,
             "status": self.status.value,
@@ -215,6 +217,9 @@ class Event (db.Model):  # ESTA TABLA DEBE IR ARRIBA?
             "start_time": self.start_time.isoformat() if self.start_time else None,
             "end_time": self.end_time.isoformat() if self.end_time else None,
             "exact_address": self.exact_address if is_public else None,
+            # para la etiqueta "Hot" de la tarjeta (privado con >= 35 % del aforo reservado)
+            "max_capacity": self.max_capacity,
+            "reservations_count": len(self.reservations),
             "categories": [
                 {"id": ec.category.id, "name": ec.category.name}
                 for ec in self.event_categories if ec.category

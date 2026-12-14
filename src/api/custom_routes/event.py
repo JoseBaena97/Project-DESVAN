@@ -1,7 +1,8 @@
 from flask import request, jsonify, current_app
 from api.routes import api
 from api.models import db, Event, EventType, EventStatus, User, EventCategory, EventTag, Category, Tag, Reservation, ReservationStatus, Notification, NotificationType
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from sqlalchemy import func
 from sqlalchemy.orm import selectinload
 from api.auth_helpers import login_required, current_user
@@ -18,12 +19,22 @@ def get_events_public():
 def get_events_list():
     """Listado paginado de próximos eventos (app móvil).
 
-    Query: page (desde 1) y per_page (máx. 50). Devuelve has_more para
-    saber si hay más páginas. Excluye eventos cancelados, finalizados y
-    los que ya han terminado; ordena por fecha de inicio.
+    Query:
+      page (desde 1) y per_page (máx. 50). has_more indica si hay más páginas.
+      category: id de categoría.
+      tags: ids de etiquetas separados por comas (el evento debe tenerlas todas).
+      date: hoy | finde | semana | mes (eventos que caen en ese periodo).
+      sort: proximos (por defecto) | hot | novedades | activos | valorados,
+            los mismos criterios que la página Explorar de la web.
+
+    Excluye eventos cancelados y los que ya han terminado.
     """
     page = max(request.args.get('page', default=1, type=int), 1)
     per_page = min(max(request.args.get('per_page', default=20, type=int), 1), 50)
+    category_id = request.args.get('category', type=int)
+    tag_ids = _parse_ids(request.args.get('tags', ''))
+    date_filter = request.args.get('date', '')
+    sort = request.args.get('sort', 'proximos')
 
     today = datetime.now(timezone.utc).replace(
         hour=0, minute=0, second=0, microsecond=0)
@@ -35,11 +46,33 @@ def get_events_list():
         .where(Event.status == EventStatus.active)
         .where((ends >= today) | (ends.is_(None)))
         .order_by(starts.asc().nulls_last(), Event.id.asc())
-        .options(selectinload(Event.event_categories).selectinload(EventCategory.category))
-        .offset((page - 1) * per_page)
-        .limit(per_page + 1)
+        .options(
+            selectinload(Event.event_categories).selectinload(EventCategory.category),
+            selectinload(Event.reservations),
+        )
     )
-    events = db.session.execute(query).scalars().all()
+    if category_id:
+        query = query.where(Event.event_categories.any(EventCategory.category_id == category_id))
+    for tag_id in tag_ids:
+        query = query.where(Event.event_tags.any(EventTag.tag_id == tag_id))
+
+    # La fecha y el orden usan la hora de Madrid y datos calculados (reservas,
+    # valoración del vendedor), así que se aplican en Python. Hay pocos eventos
+    # próximos a la vez, por lo que filtrar y ordenar en memoria es suficiente.
+    if date_filter in DATE_FILTERS or sort in SORTS:
+        query = query.options(selectinload(Event.seller))
+        events = db.session.execute(query).scalars().all()
+        now = datetime.now(MADRID)
+        if date_filter in DATE_FILTERS:
+            first, last = _date_range(date_filter, now.date())
+            events = [e for e in events if _overlaps(e, first, last)]
+        if sort in SORTS:
+            events = sorted(events, key=SORTS[sort](now))  # sorted es estable
+        start = (page - 1) * per_page
+        events = events[start:start + per_page + 1]
+    else:
+        query = query.offset((page - 1) * per_page).limit(per_page + 1)
+        events = db.session.execute(query).scalars().all()
 
     return jsonify({
         "success": True,
@@ -48,6 +81,90 @@ def get_events_list():
         "per_page": per_page,
         "has_more": len(events) > per_page,
     }), 200
+
+
+# ── Filtros y orden del listado (mismos criterios que Explorar en la web) ──
+
+try:
+    MADRID = ZoneInfo("Europe/Madrid")
+except ZoneInfoNotFoundError:  # sin base de datos de zonas horarias (p. ej. Windows sin tzdata)
+    MADRID = timezone.utc
+
+
+def _parse_ids(raw):
+    return [int(part) for part in raw.split(',') if part.strip().isdigit()]
+
+
+def _local(dt):
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(MADRID)
+
+
+def _event_days(event):
+    start = _local(event.start_date or event.start_time)
+    end = _local(event.end_date or event.start_date or event.start_time)
+    return (start.date() if start else None, end.date() if end else None)
+
+
+def _date_range(name, today):
+    if name == "hoy":
+        return today, today
+    if name == "finde":
+        if today.weekday() == 6:  # domingo: solo queda hoy
+            return today, today
+        saturday = today + timedelta(days=(5 - today.weekday()) % 7)
+        return saturday, saturday + timedelta(days=1)
+    if name == "semana":
+        return today, today + timedelta(days=6)
+    # mes: lo que queda del mes en curso
+    next_month = (today.replace(day=1) + timedelta(days=32)).replace(day=1)
+    return today, next_month - timedelta(days=1)
+
+
+def _overlaps(event, first, last):
+    start, end = _event_days(event)
+    if start is None:
+        return True
+    return start <= last and (end or start) >= first
+
+
+def _is_hot(event):
+    # privado con al menos el 35 % del aforo reservado
+    return (
+        event.event_type == EventType.privado
+        and bool(event.max_capacity)
+        and len(event.reservations) / event.max_capacity >= 0.35
+    )
+
+
+def _is_active_now(event, now):
+    start, end = _event_days(event)
+    if not (start and end and start <= now.date() <= end and event.start_time and event.end_time):
+        return False
+    opens, closes = _local(event.start_time), _local(event.end_time)
+    now_m = now.hour * 60 + now.minute
+    open_m = opens.hour * 60 + opens.minute
+    close_m = closes.hour * 60 + closes.minute
+    if close_m < open_m:  # cruza la medianoche (p. ej. 22:30–02:30)
+        return now_m >= open_m or now_m <= close_m
+    return open_m <= now_m <= close_m
+
+
+def _created_ts(event):
+    created = _local(event.created_at)
+    return created.timestamp() if created else 0
+
+
+SORTS = {
+    "hot": lambda now: lambda e: not _is_hot(e),
+    "activos": lambda now: lambda e: not _is_active_now(e, now),
+    "novedades": lambda now: lambda e: -_created_ts(e),
+    "valorados": lambda now: lambda e: -(e.seller.user_rating if e.seller and e.seller.user_rating is not None else -1),
+}
+DATE_FILTERS = {"hoy", "finde", "semana", "mes"}
 
 
 @api.route("/event/private", methods=['GET'])
