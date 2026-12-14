@@ -63,7 +63,7 @@ El proyecto se construyó como una aplicación real de producción: autenticaci�
 - **SQLAlchemy 2.0 + Flask-SQLAlchemy** — ORM (sintaxis moderna `Mapped` / `mapped_column`)
 - **Flask-Migrate (Alembic)** — control de versiones del esquema de base de datos
 - **Flask-JWT-Extended** — autenticación basada en tokens
-- **Flask-Mail** — envío de emails transaccionales (recuperación de contraseña)
+- **Brevo** (API HTTP) — envío de emails transaccionales (recuperación de contraseña)
 - **Flask-CORS** — comunicación segura entre frontend y backend
 - **Flask-Admin** — panel administrativo a nivel de datos
 - **Cloudinary SDK** — almacenamiento y entrega de imágenes
@@ -186,13 +186,15 @@ JWT_SECRET_KEY=otra-clave-secreta   # obligatoria en producción
 VITE_BACKEND_URL=http://localhost:3001/
 VITE_GOOGLE_MAPS_API_KEY=
 
-# Envío de emails (recuperación de contraseña)
-MAIL_SERVER=
-MAIL_PORT=
-MAIL_USE_TLS=
-MAIL_USERNAME=
-MAIL_PASSWORD=
-MAIL_DEFAULT_SENDER=
+# Envío de emails (recuperación de contraseña) con la API de Brevo.
+# BREVO_API_KEY: Brevo → SMTP & API → API Keys.
+# MAIL_SENDER_EMAIL: un remitente verificado en Brevo → Senders.
+# FRONTEND_URL: URL de la web para el enlace del correo (vacío = la del propio servidor).
+# En desarrollo, sin BREVO_API_KEY el enlace se muestra en la consola de Flask.
+BREVO_API_KEY=
+MAIL_SENDER_EMAIL=
+MAIL_SENDER_NAME=El Desván
+FRONTEND_URL=
 
 # Subida de imágenes
 CLOUDINARY_CLOUD_NAME=
