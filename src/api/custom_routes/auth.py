@@ -1,13 +1,14 @@
 import os
 import secrets
-from flask import request, jsonify
+from flask import request, jsonify, current_app
+from sqlalchemy import func
 from api.routes import api
 from api.auth_helpers import login_required, current_user
 from api.models import db, User
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, timezone, timedelta
-from api.custom_routes.email_service import send_reset_email
+from api.custom_routes.email_service import EmailError, send_reset_email
 
 
 @api.route('/auth', methods=['POST'])
@@ -126,13 +127,14 @@ def deactivate_my_account():
 @api.route('/auth/forgot-password', methods=['POST'])
 def forgot_password():
 
-    body = request.get_json()
+    body = request.get_json(silent=True) or {}
 
-    email = body.get('email')
+    email = (body.get('email') or '').strip()
 
+    # Sin distinguir mayúsculas: "Ana@Gmail.com" es la misma cuenta que "ana@gmail.com"
     user = db.session.execute(
-        db.select(User).where(User.email == email)
-    ).scalar_one_or_none()
+        db.select(User).where(func.lower(User.email) == email.lower())
+    ).scalar_one_or_none() if email else None
 
     # seguridad:
     # no revelar si el email existe o no
@@ -152,11 +154,25 @@ def forgot_password():
 
     db.session.commit()
 
-    send_reset_email(user.email, token)
+    try:
+        send_reset_email(user.email, token, _web_base_url())
+    except EmailError:
+        current_app.logger.exception("No se ha podido enviar el correo de recuperación")
+        return jsonify({
+            "msg": "No se ha podido enviar el correo. Inténtalo de nuevo más tarde."
+        }), 503
 
     return jsonify({
         "msg": "Si el email existe, recibirás un enlace"
     }), 200
+
+
+def _web_base_url():
+    """Raíz de la web para los enlaces de los correos (en Vercel, el mismo dominio que la API)."""
+    url = request.host_url
+    if not request.host.startswith(("localhost", "127.0.0.1")):
+        url = url.replace("http://", "https://", 1)
+    return url
 
 
 @api.route('/auth/reset-password', methods=['POST'])

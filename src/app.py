@@ -11,7 +11,6 @@ from api.models import db
 from api.routes import api
 from api.admin import setup_admin
 from api.commands import setup_commands
-from api.extensions import mail
 from flask_jwt_extended import JWTManager
 from datetime import timedelta
 
@@ -40,25 +39,12 @@ if not jwt_secret:
     jwt_secret = "clave-solo-para-desarrollo"
 app.config["JWT_SECRET_KEY"] = jwt_secret
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=1)
-app.config["MAIL_SERVER"] = os.getenv("MAIL_SERVER", "smtp.gmail.com")
-app.config["MAIL_PORT"] = int(os.getenv("MAIL_PORT", 587))
-app.config["MAIL_USE_TLS"] = os.getenv(
-    "MAIL_USE_TLS", "true").lower() in ("true", "1", "yes")
-app.config["MAIL_USE_SSL"] = os.getenv(
-    "MAIL_USE_SSL", "false").lower() in ("true", "1", "yes")
-app.config["MAIL_USERNAME"] = os.getenv("MAIL_USERNAME")
-app.config["MAIL_PASSWORD"] = os.getenv("MAIL_PASSWORD")
-app.config["MAIL_DEFAULT_SENDER"] = os.getenv(
-    "MAIL_DEFAULT_SENDER", "no-reply@el-desvan.com")
-app.config["MAIL_SUPPRESS_SEND"] = os.getenv(
-    "FLASK_MAIL_SUPPRESS_SEND", "false").lower() in ("true", "1", "yes")
 MIGRATIONS_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.realpath(__file__))),
     "migrations"
 )
 MIGRATE = Migrate(app, db, compare_type=True, directory=MIGRATIONS_DIR)
 db.init_app(app)
-mail.init_app(app)
 jwt = JWTManager(app)
 # panel de administración de la base de datos (Flask-Admin): no tiene login,
 # así que solo se activa en desarrollo. En producción se usa el panel de admin
