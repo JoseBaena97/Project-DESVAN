@@ -16,7 +16,8 @@ const getFavoritesByUser = async (userId) => {
     const data = await resp.json();
     return data;
   } catch (error) {
-    return [];
+    // null (no []) para distinguir un fallo de una lista vacía
+    return null;
   }
 };
 
