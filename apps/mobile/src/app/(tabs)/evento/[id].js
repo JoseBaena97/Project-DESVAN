@@ -3,44 +3,70 @@
 // "Sobre el evento", "Ubicación", aforo, vendedor e información.
 // Como en la web, el detalle requiere sesión: sin ella se invita a entrar.
 // En los eventos privados se puede reservar plaza (y anularla), como en la
-// web. Favoritos y valorar llegan en E6.
+// web, y guardarlo en favoritos con "Guardar" sobre la galería. Valorar
+// llega más adelante.
+// Es una pestaña oculta (ver (tabs)/_layout.js) para que la barra de abajo
+// siga visible. Las pestañas no se desmontan al salir, así que se desmonta a
+// mano: al volver (a este u otro evento) se carga de cero, con los datos al día.
 import { useState } from "react";
-import { Image, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import {
+    Image,
+    Pressable,
+    ScrollView,
+    Share,
+    StyleSheet,
+    View,
+    useWindowDimensions,
+} from "react-native";
+import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors, palette, spacing } from "@desvan/shared/theme";
 import { getBackendUrl } from "@desvan/shared/config";
-import { eventService, reservationService } from "@desvan/shared/services";
-import { AuthGate } from "../../components/AuthGate";
-import { ConfirmModal } from "../../components/ConfirmModal";
-import { EventGallery } from "../../components/EventGallery";
-import { Avatar, Badge, Button, Card, ErrorState, Loader, Text, TitleLine } from "../../components/ui";
-import { formatEventDays, formatEventHours } from "../../lib/format";
-import { images } from "../../lib/images";
-import { canGetDirections, openDirections } from "../../lib/maps";
-import { SLOW_MESSAGE, useRequest } from "../../lib/network";
-import { useStore } from "../../lib/store";
+import { eventService, favoriteService, reservationService } from "@desvan/shared/services";
+import { AuthGate } from "../../../components/AuthGate";
+import { ConfirmModal } from "../../../components/ConfirmModal";
+import { EventGallery } from "../../../components/EventGallery";
+import {
+    Avatar,
+    Badge,
+    Button,
+    Card,
+    ErrorState,
+    Loader,
+    Text,
+    TitleLine,
+} from "../../../components/ui";
+import { formatEventDays, formatEventHours } from "../../../lib/format";
+import { images } from "../../../lib/images";
+import { canGetDirections, openDirections } from "../../../lib/maps";
+import { SLOW_MESSAGE, useRequest } from "../../../lib/network";
+import { useStore } from "../../../lib/store";
 
 const PADDING = spacing.md;
 
 export default function EventDetailScreen() {
+    const { id } = useLocalSearchParams();
+    const focused = useIsFocused();
+    if (!focused) return null;
+
     return (
         <AuthGate
             mascot={images.mascotDetail}
             title="Inicia sesión para ver el evento"
             message="Con tu cuenta verás la dirección, el horario, las plazas y al organizador."
         >
-            <EventDetail />
+            <EventDetail key={id} id={id} />
         </AuthGate>
     );
 }
 
-function EventDetail() {
-    const { id } = useLocalSearchParams();
+function EventDetail({ id }) {
     const { width } = useWindowDimensions();
     const { data, loading, slow, error, retry } = useRequest(() => eventService.getEvent(id));
     // Reservas tras reservar o anular aquí; mientras tanto, las del evento
     const [reservations, setReservations] = useState(null);
+    // Lo mismo con los favoritos tras pulsar "Guardar"
+    const [favorites, setFavorites] = useState(null);
 
     if (loading) return <Loader fullScreen message={slow ? SLOW_MESSAGE : "Cargando evento…"} />;
     if (error || !data?.data) {
@@ -53,7 +79,11 @@ function EventDetail() {
         );
     }
 
-    const event = { ...data.data, reservations: reservations ?? data.data.reservations ?? [] };
+    const event = {
+        ...data.data,
+        reservations: reservations ?? data.data.reservations ?? [],
+        favorites: favorites ?? data.data.favorites ?? [],
+    };
     const isPrivate = event.event_type === "privado";
     const photos = [event.image_url?.cover, ...(event.image_url?.gallery ?? [])];
 
@@ -69,14 +99,21 @@ function EventDetail() {
             </View>
 
             <View style={styles.metaRow}>
-                {event.exact_address ? <Badge variant="chip" icon="location" label={event.exact_address} /> : null}
+                {event.exact_address ? (
+                    <Badge variant="chip" icon="location" label={event.exact_address} />
+                ) : null}
                 <Badge variant="chip" icon="pricetag" label={isPrivate ? "Privado" : "Público"} />
             </View>
 
             <View style={styles.gallery}>
                 <EventGallery images={photos} width={width - PADDING * 2} height={250} />
                 <View style={styles.galleryActions}>
-                    <GalleryAction icon="share-social" label="Compartir" onPress={() => shareEvent(event)} />
+                    <GalleryAction
+                        icon="share-social"
+                        label="Compartir"
+                        onPress={() => shareEvent(event)}
+                    />
+                    <SaveAction event={event} onFavoritesChange={setFavorites} />
                 </View>
             </View>
 
@@ -89,7 +126,9 @@ function EventDetail() {
             <Card title="Ubicación">
                 <View style={styles.location}>
                     <Ionicons name="location" size={18} color={colors.primary} />
-                    <Text style={styles.flex}>{event.exact_address || "Dirección sin indicar"}</Text>
+                    <Text style={styles.flex}>
+                        {event.exact_address || "Dirección sin indicar"}
+                    </Text>
                 </View>
                 {canGetDirections(event) && (
                     <Button
@@ -110,7 +149,12 @@ function EventDetail() {
             <Information event={event} />
             <Promo />
 
-            <Image source={images.mascotDetail} style={styles.mascot} resizeMode="contain" accessible={false} />
+            <Image
+                source={images.mascotDetail}
+                style={styles.mascot}
+                resizeMode="contain"
+                accessible={false}
+            />
         </ScrollView>
     );
 }
@@ -124,17 +168,77 @@ function shareEvent(event) {
     } catch {
         // API sin configurar: se comparte solo el título
     }
-    Share.share({ message: url ? `${event.title} en El Desván: ${url}` : event.title }).catch(() => {});
+    Share.share({ message: url ? `${event.title} en El Desván: ${url}` : event.title }).catch(
+        () => {},
+    );
 }
 
-function GalleryAction({ icon, label, onPress }) {
+// "Guardar" / "Guardado", como en la web: el corazón rojo si está en favoritos.
+// El botón cambia en cuanto se pulsa, sin esperar a la API; si la petición
+// falla, vuelve a como estaba y se avisa.
+function SaveAction({ event, onFavoritesChange }) {
+    const { store } = useStore();
+    // true/false mientras la petición está en curso: lo que se ha pedido
+    const [pending, setPending] = useState(null);
+    // null | "save" | "remove": qué ha fallado
+    const [failed, setFailed] = useState(null);
+    const userId = store.user?.id;
+    const mine = event.favorites.find((f) => f.user?.id === userId);
+    const saved = pending ?? Boolean(mine);
+
+    const toggle = async () => {
+        if (pending !== null) return; // ya hay una petición en curso
+        setPending(!mine);
+        if (mine) {
+            const resp = await favoriteService.deleteFavorite(mine.id);
+            if (resp) onFavoritesChange(event.favorites.filter((f) => f.id !== mine.id));
+            else setFailed("remove");
+        } else {
+            const resp = await favoriteService.createFavorite(event.id);
+            if (resp?.favorite) onFavoritesChange([...event.favorites, resp.favorite]);
+            else setFailed("save");
+        }
+        setPending(null);
+    };
+
+    return (
+        <>
+            <GalleryAction
+                icon={saved ? "heart" : "heart-outline"}
+                iconColor={saved ? colors.primary : colors.text}
+                label={saved ? "Guardado" : "Guardar"}
+                onPress={toggle}
+                selected={saved}
+            />
+            <ConfirmModal
+                visible={Boolean(failed)}
+                icon="alert-circle"
+                title="Algo ha fallado"
+                message={
+                    failed === "remove"
+                        ? "No se ha podido quitar de favoritos. Inténtalo de nuevo en un momento."
+                        : "No se ha podido guardar en favoritos. Inténtalo de nuevo en un momento."
+                }
+                confirmLabel="Entendido"
+                onClose={() => setFailed(null)}
+            />
+        </>
+    );
+}
+
+function GalleryAction({ icon, iconColor = colors.text, label, onPress, disabled, selected }) {
     return (
         <Pressable
             onPress={onPress}
+            disabled={disabled}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.galleryAction, pressed && styles.galleryActionPressed]}
+            accessibilityState={{ disabled, selected }}
+            style={({ pressed }) => [
+                styles.galleryAction,
+                (pressed || disabled) && styles.galleryActionPressed,
+            ]}
         >
-            <Ionicons name={icon} size={14} color={colors.text} />
+            <Ionicons name={icon} size={14} color={iconColor} />
             <Text font="sansSemibold" style={styles.galleryActionText}>
                 {label}
             </Text>
@@ -143,8 +247,10 @@ function GalleryAction({ icon, label, onPress }) {
 }
 
 function StatusBadge({ status }) {
-    if (status === "cancelled") return <Badge label="Cancelado" variant="danger" icon="close-circle" />;
-    if (status === "finished") return <Badge label="Finalizado" variant="finished" icon="checkmark-done" />;
+    if (status === "cancelled")
+        return <Badge label="Cancelado" variant="danger" icon="close-circle" />;
+    if (status === "finished")
+        return <Badge label="Finalizado" variant="finished" icon="checkmark-done" />;
     return null;
 }
 
@@ -167,7 +273,10 @@ function Capacity({ event, onReservationsChange }) {
     if (event.max_capacity != null) {
         const confirmed = event.reservations.filter((r) => r.status === "confirmed").length;
         free = Math.max(event.max_capacity - confirmed, 0);
-        seats = free > 0 ? `${free} ${free === 1 ? "plaza disponible" : "plazas disponibles"}` : "Agotado";
+        seats =
+            free > 0
+                ? `${free} ${free === 1 ? "plaza disponible" : "plazas disponibles"}`
+                : "Agotado";
     }
 
     return (
@@ -181,7 +290,11 @@ function Capacity({ event, onReservationsChange }) {
                     {seats}
                 </Text>
             )}
-            <ReserveButton event={event} soldOut={free === 0} onReservationsChange={onReservationsChange} />
+            <ReserveButton
+                event={event}
+                soldOut={free === 0}
+                onReservationsChange={onReservationsChange}
+            />
         </View>
     );
 }
@@ -198,10 +311,24 @@ function ReserveButton({ event, soldOut, onReservationsChange }) {
     const mine = event.reservations.find((r) => r.user?.id === userId && r.status === "confirmed");
 
     if (event.seller?.id === userId) {
-        return <Button title="No puedes reservar tu propio evento" variant="secondary" disabled style={styles.reserve} />;
+        return (
+            <Button
+                title="No puedes reservar tu propio evento"
+                variant="secondary"
+                disabled
+                style={styles.reserve}
+            />
+        );
     }
     if (event.status !== "active" && !mine) {
-        return <Button title="No admite reservas" variant="secondary" disabled style={styles.reserve} />;
+        return (
+            <Button
+                title="No admite reservas"
+                variant="secondary"
+                disabled
+                style={styles.reserve}
+            />
+        );
     }
 
     const reserve = async () => {
@@ -211,12 +338,16 @@ function ReserveButton({ event, soldOut, onReservationsChange }) {
         if (!resp?.reservation) {
             setDialog({
                 title: "No se ha podido reservar",
-                message: "Puede que se hayan agotado las plazas o que haya un problema de conexión. Inténtalo de nuevo.",
+                message:
+                    "Puede que se hayan agotado las plazas o que haya un problema de conexión. Inténtalo de nuevo.",
             });
             return;
         }
         // si se reactivó una reserva cancelada, se sustituye en vez de duplicarla
-        onReservationsChange([...event.reservations.filter((r) => r.id !== resp.reservation.id), resp.reservation]);
+        onReservationsChange([
+            ...event.reservations.filter((r) => r.id !== resp.reservation.id),
+            resp.reservation,
+        ]);
         setDialog("reserved");
     };
 
@@ -225,7 +356,10 @@ function ReserveButton({ event, soldOut, onReservationsChange }) {
         const resp = await reservationService.deleteReservation(mine.id);
         setSending(false);
         if (!resp) {
-            setDialog({ title: "No se ha podido anular", message: "Inténtalo de nuevo en un momento." });
+            setDialog({
+                title: "No se ha podido anular",
+                message: "Inténtalo de nuevo en un momento.",
+            });
             return;
         }
         setDialog(null);
@@ -261,8 +395,8 @@ function ReserveButton({ event, soldOut, onReservationsChange }) {
                 title="¡Plaza reservada!"
                 message={
                     <>
-                        Tu plaza en <Bold>{event.title}</Bold> está confirmada. Si al final no puedes ir, pulsa
-                        de nuevo el botón para anularla.
+                        Tu plaza en <Bold>{event.title}</Bold> está confirmada. Si al final no
+                        puedes ir, pulsa de nuevo el botón para anularla.
                     </>
                 }
                 confirmLabel="Entendido"
@@ -274,8 +408,8 @@ function ReserveButton({ event, soldOut, onReservationsChange }) {
                 title="Anular reserva"
                 message={
                     <>
-                        ¿Estás seguro de que quieres anular tu plaza en <Bold>{event.title}</Bold>? Si cambias de
-                        idea, podrás volver a reservar mientras queden plazas.
+                        ¿Estás seguro de que quieres anular tu plaza en <Bold>{event.title}</Bold>?
+                        Si cambias de idea, podrás volver a reservar mientras queden plazas.
                     </>
                 }
                 cancelLabel="Cancelar"
@@ -340,7 +474,12 @@ function Stars({ rating }) {
     return (
         <View style={styles.stars} accessibilityLabel={`Valoración ${rating.toFixed(1)} de 5`}>
             {[1, 2, 3, 4, 5].map((star) => (
-                <Ionicons key={star} name={star <= rounded ? "star" : "star-outline"} size={15} color={colors.star} />
+                <Ionicons
+                    key={star}
+                    name={star <= rounded ? "star" : "star-outline"}
+                    size={15}
+                    color={colors.star}
+                />
             ))}
             <Text variant="caption" color={palette.brown400} style={styles.starsText}>
                 {rating.toFixed(1)} / 5
@@ -408,7 +547,13 @@ const styles = StyleSheet.create({
         overflow: "hidden",
         backgroundColor: colors.surface,
     },
-    galleryActions: { position: "absolute", right: 12, bottom: 12, flexDirection: "row", gap: spacing.xs },
+    galleryActions: {
+        position: "absolute",
+        right: 12,
+        bottom: 12,
+        flexDirection: "row",
+        gap: spacing.xs,
+    },
     galleryAction: {
         flexDirection: "row",
         alignItems: "center",
@@ -439,7 +584,14 @@ const styles = StyleSheet.create({
         overflow: "hidden",
         gap: spacing.xs,
     },
-    noticeBar: { position: "absolute", top: 0, left: 0, right: 0, height: 6, backgroundColor: colors.primary },
+    noticeBar: {
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 6,
+        backgroundColor: colors.primary,
+    },
     noticeTitle: { fontSize: 30, lineHeight: 36 },
     reserve: { marginTop: spacing.sm, alignSelf: "stretch" },
     seats: { fontSize: 16, color: colors.text },
