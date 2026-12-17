@@ -1,7 +1,8 @@
 // Pestañas principales (E3-04). Arriba, la barra de la web (logo, campana y
 // "Crear evento"); abajo, las pestañas de la app.
-// El detalle de evento (evento/[id]) también vive aquí, como pestaña sin
-// botón, para que la barra de abajo no desaparezca al abrir un evento.
+// El detalle de evento (evento/[id]) y el perfil del vendedor (vendedor/[id])
+// también viven aquí, como pestañas sin botón, para que la barra de abajo
+// no desaparezca al abrirlos.
 import { useRef } from "react";
 import { Animated, Pressable } from "react-native";
 import { Tabs } from "expo-router/js-tabs";
@@ -58,6 +59,16 @@ function TabBarButton({
 const header = () => <AppHeader />;
 const tabBarButton = (props) => <TabBarButton {...props} />;
 const hiddenTabButton = () => null;
+// Pantallas sin botón en la barra (detalle de evento y perfil del vendedor),
+// con la cabecera de "← Volver". No se usa href: null porque en esta versión
+// de expo-router oculta la ruta y redirige a la primera pestaña.
+const hiddenScreen = {
+    ...backHeader,
+    header: undefined,
+    headerLeftContainerStyle: { paddingLeft: 16 },
+    tabBarButton: hiddenTabButton,
+    tabBarItemStyle: { display: "none" },
+};
 const screenListeners = ({ route }) => ({
     tabPress: () => handleTabPress(route.name),
 });
@@ -96,19 +107,8 @@ export default function TabsLayout() {
                 name="perfil"
                 options={{ title: "Perfil", tabBarIcon: tabIcon("person") }}
             />
-            <Tabs.Screen
-                name="evento/[id]"
-                options={{
-                    ...backHeader,
-                    header: undefined,
-                    headerLeftContainerStyle: { paddingLeft: 16 },
-                    // Sin botón en la barra. No se usa href: null porque en
-                    // esta versión de expo-router oculta la ruta y redirige
-                    // a la primera pestaña.
-                    tabBarButton: hiddenTabButton,
-                    tabBarItemStyle: { display: "none" },
-                }}
-            />
+            <Tabs.Screen name="evento/[id]" options={hiddenScreen} />
+            <Tabs.Screen name="vendedor/[id]" options={hiddenScreen} />
         </Tabs>
     );
 }

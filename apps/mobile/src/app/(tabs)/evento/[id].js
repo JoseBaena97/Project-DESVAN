@@ -3,8 +3,8 @@
 // "Sobre el evento", "Ubicación", aforo, vendedor e información.
 // Como en la web, el detalle requiere sesión: sin ella se invita a entrar.
 // En los eventos privados se puede reservar plaza (y anularla), como en la
-// web, y guardarlo en favoritos con "Guardar" sobre la galería. Valorar
-// llega más adelante.
+// web, y guardarlo en favoritos con "Guardar" sobre la galería. La tarjeta
+// "Vendedor" abre su perfil público (vendedor/[id]). Valorar llega más adelante.
 // Es una pestaña oculta (ver (tabs)/_layout.js) para que la barra de abajo
 // siga visible. Las pestañas no se desmontan al salir, así que se desmonta a
 // mano: al volver (a este u otro evento) se carga de cero, con los datos al día.
@@ -26,6 +26,7 @@ import { eventService, favoriteService, reservationService } from "@desvan/share
 import { AuthGate } from "../../../components/AuthGate";
 import { ConfirmModal } from "../../../components/ConfirmModal";
 import { EventGallery } from "../../../components/EventGallery";
+import { Stars } from "../../../components/Stars";
 import {
     Avatar,
     Badge,
@@ -439,52 +440,45 @@ function Bold({ children }) {
     );
 }
 
+// Tarjeta "Vendedor": toda ella abre su perfil público, como el nombre
+// enlazado de la web
 function Seller({ seller }) {
-    const rating = seller.user_rating;
+    const name = seller.full_name || seller.username;
+    const open = seller.id ? () => router.push(`/vendedor/${seller.id}`) : undefined;
     return (
-        <Card style={styles.seller}>
-            <Text font="sansBold" color={palette.brown400} style={styles.sellerHeader}>
-                Vendedor
-            </Text>
-            <View style={styles.sellerRow}>
-                <Avatar uri={seller.profile_picture_url} name={seller.username} size={76} />
-                <View style={styles.flex}>
-                    <Text variant="small" color={palette.brown400}>
-                        @{seller.username}
+        <Pressable
+            onPress={open}
+            disabled={!open}
+            accessibilityRole={open ? "button" : undefined}
+            accessibilityHint={open ? "Abre el perfil del vendedor" : undefined}
+        >
+            {({ pressed }) => (
+                <Card style={[styles.seller, pressed && styles.sellerPressed]}>
+                    <Text font="sansBold" color={palette.brown400} style={styles.sellerHeader}>
+                        Vendedor
                     </Text>
-                    <Text font="sansBold" style={styles.sellerName}>
-                        {seller.full_name || seller.username}
-                    </Text>
-                    <Stars rating={rating} />
-                </View>
-            </View>
-        </Card>
-    );
-}
-
-function Stars({ rating }) {
-    if (!rating) {
-        return (
-            <Text variant="caption" color={palette.brown400}>
-                Sin valoración
-            </Text>
-        );
-    }
-    const rounded = Math.round(rating);
-    return (
-        <View style={styles.stars} accessibilityLabel={`Valoración ${rating.toFixed(1)} de 5`}>
-            {[1, 2, 3, 4, 5].map((star) => (
-                <Ionicons
-                    key={star}
-                    name={star <= rounded ? "star" : "star-outline"}
-                    size={15}
-                    color={colors.star}
-                />
-            ))}
-            <Text variant="caption" color={palette.brown400} style={styles.starsText}>
-                {rating.toFixed(1)} / 5
-            </Text>
-        </View>
+                    <View style={styles.sellerRow}>
+                        <Avatar uri={seller.profile_picture_url} name={seller.username} size={76} />
+                        <View style={styles.flex}>
+                            <Text variant="small" color={palette.brown400}>
+                                @{seller.username}
+                            </Text>
+                            <Text
+                                font="sansBold"
+                                color={open ? colors.primary : colors.text}
+                                style={styles.sellerName}
+                            >
+                                {name}
+                            </Text>
+                            <Stars rating={seller.user_rating} style={styles.sellerStars} />
+                        </View>
+                        {open && (
+                            <Ionicons name="chevron-forward" size={20} color={palette.brown300} />
+                        )}
+                    </View>
+                </Card>
+            )}
+        </Pressable>
     );
 }
 
@@ -599,9 +593,9 @@ const styles = StyleSheet.create({
     seller: { gap: spacing.md },
     sellerHeader: { fontSize: 12, letterSpacing: 2, textTransform: "uppercase" },
     sellerRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+    sellerPressed: { opacity: 0.75 },
     sellerName: { fontSize: 17, lineHeight: 23 },
-    stars: { flexDirection: "row", alignItems: "center", gap: 2, marginTop: 2 },
-    starsText: { marginLeft: 6 },
+    sellerStars: { marginTop: 2 },
 
     infoTitle: { marginBottom: spacing.md },
     infoList: { gap: spacing.md },
