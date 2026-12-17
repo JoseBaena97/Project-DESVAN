@@ -4,7 +4,7 @@
 // Como en la web, el detalle requiere sesión: sin ella se invita a entrar.
 // En los eventos privados se puede reservar plaza (y anularla), como en la
 // web, y guardarlo en favoritos con "Guardar" sobre la galería. La tarjeta
-// "Vendedor" abre su perfil público (vendedor/[id]). Valorar llega más adelante.
+// "Vendedor" abre su perfil público (vendedor/[id]) y permite evaluarlo.
 // Es una pestaña oculta (ver (tabs)/_layout.js) para que la barra de abajo
 // siga visible. Las pestañas no se desmontan al salir, así que se desmonta a
 // mano: al volver (a este u otro evento) se carga de cero, con los datos al día.
@@ -22,10 +22,16 @@ import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors, palette, spacing } from "@desvan/shared/theme";
 import { getBackendUrl } from "@desvan/shared/config";
-import { eventService, favoriteService, reservationService } from "@desvan/shared/services";
+import {
+    eventService,
+    favoriteService,
+    reservationService,
+    reviewService,
+} from "@desvan/shared/services";
 import { AuthGate } from "../../../components/AuthGate";
 import { ConfirmModal } from "../../../components/ConfirmModal";
 import { EventGallery } from "../../../components/EventGallery";
+import { ReviewModal } from "../../../components/ReviewModal";
 import { Stars } from "../../../components/Stars";
 import {
     Avatar,
@@ -68,6 +74,17 @@ function EventDetail({ id }) {
     const [reservations, setReservations] = useState(null);
     // Lo mismo con los favoritos tras pulsar "Guardar"
     const [favorites, setFavorites] = useState(null);
+    // El evento vuelto a pedir tras valorar (nota del vendedor al día)
+    const [fresh, setFresh] = useState(null);
+
+    // Recarga sin pantalla de carga; si falla, se queda lo que había
+    const reload = async () => {
+        const resp = await eventService.getEvent(id).catch(() => null);
+        if (!resp?.data) return;
+        setFresh(resp.data);
+        setReservations(null);
+        setFavorites(null);
+    };
 
     if (loading) return <Loader fullScreen message={slow ? SLOW_MESSAGE : "Cargando evento…"} />;
     if (error || !data?.data) {
@@ -80,10 +97,12 @@ function EventDetail({ id }) {
         );
     }
 
+    const base = fresh ?? data.data;
     const event = {
-        ...data.data,
-        reservations: reservations ?? data.data.reservations ?? [],
-        favorites: favorites ?? data.data.favorites ?? [],
+        ...base,
+        reservations: reservations ?? base.reservations ?? [],
+        favorites: favorites ?? base.favorites ?? [],
+        reviews: base.reviews ?? [],
     };
     const isPrivate = event.event_type === "privado";
     const photos = [event.image_url?.cover, ...(event.image_url?.gallery ?? [])];
@@ -146,7 +165,7 @@ function EventDetail({ id }) {
             </Card>
 
             <Capacity event={event} onReservationsChange={setReservations} />
-            {event.seller && <Seller seller={event.seller} />}
+            {event.seller && <Seller event={event} onReviewed={reload} />}
             <Information event={event} />
             <Promo />
 
@@ -440,45 +459,135 @@ function Bold({ children }) {
     );
 }
 
-// Tarjeta "Vendedor": toda ella abre su perfil público, como el nombre
-// enlazado de la web
-function Seller({ seller }) {
+// Tarjeta "Vendedor": la fila con la foto y el nombre abre su perfil
+// público, como el nombre enlazado de la web. Debajo, "Evaluar".
+function Seller({ event, onReviewed }) {
+    const { seller } = event;
     const name = seller.full_name || seller.username;
     const open = seller.id ? () => router.push(`/vendedor/${seller.id}`) : undefined;
     return (
-        <Pressable
-            onPress={open}
-            disabled={!open}
-            accessibilityRole={open ? "button" : undefined}
-            accessibilityHint={open ? "Abre el perfil del vendedor" : undefined}
-        >
-            {({ pressed }) => (
-                <Card style={[styles.seller, pressed && styles.sellerPressed]}>
-                    <Text font="sansBold" color={palette.brown400} style={styles.sellerHeader}>
-                        Vendedor
+        <Card style={styles.seller}>
+            <Text font="sansBold" color={palette.brown400} style={styles.sellerHeader}>
+                Vendedor
+            </Text>
+            <Pressable
+                onPress={open}
+                disabled={!open}
+                accessibilityRole={open ? "button" : undefined}
+                accessibilityHint={open ? "Abre el perfil del vendedor" : undefined}
+                style={({ pressed }) => [styles.sellerRow, pressed && styles.sellerPressed]}
+            >
+                <Avatar uri={seller.profile_picture_url} name={seller.username} size={76} />
+                <View style={styles.flex}>
+                    <Text variant="small" color={palette.brown400}>
+                        @{seller.username}
                     </Text>
-                    <View style={styles.sellerRow}>
-                        <Avatar uri={seller.profile_picture_url} name={seller.username} size={76} />
-                        <View style={styles.flex}>
-                            <Text variant="small" color={palette.brown400}>
-                                @{seller.username}
-                            </Text>
-                            <Text
-                                font="sansBold"
-                                color={open ? colors.primary : colors.text}
-                                style={styles.sellerName}
-                            >
-                                {name}
-                            </Text>
-                            <Stars rating={seller.user_rating} style={styles.sellerStars} />
-                        </View>
-                        {open && (
-                            <Ionicons name="chevron-forward" size={20} color={palette.brown300} />
-                        )}
-                    </View>
-                </Card>
+                    <Text
+                        font="sansBold"
+                        color={open ? colors.primary : colors.text}
+                        style={styles.sellerName}
+                    >
+                        {name}
+                    </Text>
+                    <Stars rating={seller.user_rating} style={styles.sellerStars} />
+                </View>
+                {open && <Ionicons name="chevron-forward" size={20} color={palette.brown300} />}
+            </Pressable>
+            <ReviewButton event={event} onReviewed={onReviewed} />
+        </Card>
+    );
+}
+
+// "Evaluar" abre el modal de valoración, como en la web. El organizador no
+// puede evaluarse a sí mismo y la API solo admite una valoración por
+// persona y evento, así que tras valorar el botón queda desactivado.
+function ReviewButton({ event, onReviewed }) {
+    const { store } = useStore();
+    const [open, setOpen] = useState(false);
+    const [sending, setSending] = useState(false);
+    const [error, setError] = useState(null);
+    const [thanks, setThanks] = useState(false);
+    // Valorado aquí, mientras llega el evento recargado
+    const [justReviewed, setJustReviewed] = useState(false);
+    const userId = store.user?.id;
+
+    if (event.seller.id === userId) {
+        return (
+            <Button
+                title="No puedes evaluarte a ti mismo"
+                variant="secondary"
+                disabled
+                style={styles.reviewButton}
+            />
+        );
+    }
+
+    const reviewed = justReviewed || event.reviews.some((r) => r.reviewer?.id === userId);
+
+    const submit = async ({ rating, comment }) => {
+        setSending(true);
+        setError(null);
+        const resp = await reviewService.createReview({
+            rating,
+            comment: comment || null,
+            event_id: event.id,
+        });
+        setSending(false);
+        if (!resp?.success) {
+            setError("No se ha podido enviar la valoración. Inténtalo de nuevo.");
+            return;
+        }
+        setJustReviewed(true);
+        setOpen(false);
+        setThanks(true);
+        onReviewed();
+    };
+
+    return (
+        <>
+            {reviewed ? (
+                <Button
+                    title="Ya has valorado este evento"
+                    icon="checkmark-circle"
+                    variant="secondary"
+                    disabled
+                    style={styles.reviewButton}
+                />
+            ) : (
+                <Button
+                    title="Evaluar"
+                    icon="star"
+                    onPress={() => {
+                        setError(null);
+                        setOpen(true);
+                    }}
+                    style={styles.reviewButton}
+                />
             )}
-        </Pressable>
+
+            <ReviewModal
+                visible={open}
+                seller={event.seller}
+                sending={sending}
+                error={error}
+                onSubmit={submit}
+                onClose={() => setOpen(false)}
+            />
+            <ConfirmModal
+                visible={thanks}
+                icon="star"
+                title="¡Gracias por tu valoración!"
+                message={
+                    <>
+                        Tu opinión sobre{" "}
+                        <Bold>{event.seller.full_name || event.seller.username}</Bold> ya aparece en
+                        su perfil y ayuda a otros exploradores a elegir.
+                    </>
+                }
+                confirmLabel="Entendido"
+                onClose={() => setThanks(false)}
+            />
+        </>
     );
 }
 
@@ -593,7 +702,8 @@ const styles = StyleSheet.create({
     seller: { gap: spacing.md },
     sellerHeader: { fontSize: 12, letterSpacing: 2, textTransform: "uppercase" },
     sellerRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-    sellerPressed: { opacity: 0.75 },
+    sellerPressed: { opacity: 0.7 },
+    reviewButton: { alignSelf: "stretch" },
     sellerName: { fontSize: 17, lineHeight: 23 },
     sellerStars: { marginTop: 2 },
 
