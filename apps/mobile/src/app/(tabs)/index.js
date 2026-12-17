@@ -1,5 +1,6 @@
 // Inicio: la portada de la web (Home.jsx) adaptada al móvil.
 //   portada → El Método Desván → "Nunca sabes qué vas a encontrar" → pie
+import { useRef } from "react";
 import { Image, ImageBackground, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -7,6 +8,7 @@ import { colors, spacing } from "@desvan/shared/theme";
 import { Button, Text } from "../../components/ui";
 import { images } from "../../lib/images";
 import { useStore } from "../../lib/store";
+import { useTabRefresh } from "../../lib/tabRefresh";
 
 const FEATURES = [
     { icon: "cube", title: "Organiza", text: "Crea tu evento, elige fecha, lugar y añade tus objetos." },
@@ -20,9 +22,12 @@ const goExplore = () => router.navigate("/explorar");
 export default function Home() {
     const { store } = useStore();
     const loggedIn = Boolean(store.auth && store.user);
+    const scrollRef = useRef(null);
+    // Doble toque en "Inicio": la portada no carga datos, solo vuelve arriba
+    useTabRefresh("index", () => scrollRef.current?.scrollTo({ y: 0, animated: true }));
 
     return (
-        <ScrollView style={styles.screen} contentContainerStyle={styles.scroll}>
+        <ScrollView ref={scrollRef} style={styles.screen} contentContainerStyle={styles.scroll}>
             <Hero />
             <Features />
             <Banner loggedIn={loggedIn} />

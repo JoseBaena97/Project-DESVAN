@@ -1,10 +1,12 @@
 // Perfil (privada): la "cédula personal" de la web (account/Profile.jsx),
 // de momento solo para consultar; editarla llega con E4-05.
-import { useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { useRef, useState } from "react";
+import { Image, RefreshControl, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors, palette, spacing } from "@desvan/shared/theme";
+import { authService } from "@desvan/shared/services";
 import { useStore } from "../../lib/store";
+import { useTabRefresh } from "../../lib/tabRefresh";
 import { logout } from "../../lib/auth";
 import { images } from "../../lib/images";
 import { AuthGate } from "../../components/AuthGate";
@@ -27,11 +29,47 @@ function ProfileContent() {
     const { store, dispatch } = useStore();
     const [confirmingLogout, setConfirmingLogout] = useState(false);
     const [leaving, setLeaving] = useState(false);
+    const [refreshing, setRefreshing] = useState(false);
+    const scrollRef = useRef(null);
     const { user } = store;
     const profile = user.profile ?? {};
 
+    // Vuelve a pedir los datos del usuario. Si falla (sin conexión), se queda
+    // con los que había: no cierra la sesión.
+    const refresh = async () => {
+        setRefreshing(true);
+        try {
+            const data = await authService.getMe();
+            const fresh = data?.data ?? data;
+            if (fresh) dispatch({ type: "auth", payload: { user: fresh } });
+        } catch {
+            // se mantienen los datos anteriores
+        } finally {
+            setRefreshing(false);
+        }
+    };
+
+    // Doble toque en "Perfil": vuelve arriba y recarga los datos
+    useTabRefresh("perfil", () => {
+        if (refreshing) return;
+        scrollRef.current?.scrollTo({ y: 0, animated: true });
+        refresh();
+    });
+
     return (
-        <Screen scroll contentStyle={styles.content}>
+        <Screen
+            scroll
+            scrollRef={scrollRef}
+            contentStyle={styles.content}
+            refreshControl={
+                <RefreshControl
+                    refreshing={refreshing}
+                    onRefresh={refresh}
+                    colors={[colors.primary]}
+                    tintColor={colors.primary}
+                />
+            }
+        >
             <PageHeader
                 title="Mi perfil"
                 subtitle="Gestiona tu identidad. Exclusivo para quienes saben mirar entre lo olvidado."

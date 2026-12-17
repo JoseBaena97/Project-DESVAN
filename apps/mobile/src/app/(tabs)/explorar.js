@@ -3,7 +3,7 @@
 // FlashList con paginación al llegar al final y pull-to-refresh, más los
 // filtros y el orden de la web (E5-02), que se aplican en la API para que la
 // paginación siga funcionando. El mapa llega en E5-04.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Image, RefreshControl, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
@@ -21,6 +21,7 @@ import { images } from "../../lib/images";
 import { SLOW_MESSAGE } from "../../lib/network";
 import { usePaginatedList } from "../../lib/pagination";
 import { useStore } from "../../lib/store";
+import { useTabRefresh } from "../../lib/tabRefresh";
 
 const PAGE_SIZE = 10;
 
@@ -34,6 +35,15 @@ export default function Explore() {
     const list = usePaginatedList(fetchEvents, JSON.stringify({ filters, sort }));
     const { store } = useStore();
     const loggedIn = Boolean(store.auth && store.user);
+    const listRef = useRef(null);
+
+    // Doble toque en "Explorar": vuelve arriba y recarga, con los mismos filtros
+    useTabRefresh("explorar", () => {
+        if (list.loading || list.refreshing) return;
+        listRef.current?.scrollToOffset({ offset: 0, animated: true });
+        if (list.error) list.reload();
+        else list.refresh();
+    });
 
     const renderItem = useCallback(
         ({ item }) => <EventCard event={item} onPress={openEvent} showDetails={loggedIn} />,
@@ -45,6 +55,7 @@ export default function Explore() {
     return (
         <View style={styles.screen}>
             <FlashList
+                ref={listRef}
                 data={list.items}
                 extraData={loggedIn}
                 renderItem={renderItem}

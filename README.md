@@ -81,18 +81,23 @@ El proyecto se construyó como una aplicación real de producción: autenticaci�
 ```
 Project-DESVAN/                   # Monorepo (npm workspaces)
 ├── apps/
-│   └── web/                      # Frontend React + Vite (@desvan/web)
-│       ├── index.html, vite.config.js
-│       ├── public/
+│   ├── web/                      # Frontend React + Vite (@desvan/web)
+│   │   ├── index.html, vite.config.js
+│   │   ├── public/
+│   │   └── src/
+│   │       ├── routes.jsx        # Definición de rutas
+│   │       ├── store.js          # Estado global (Context + Reducer)
+│   │       ├── components/       # Navbar, Footer, Map, NotificationBell...
+│   │       ├── pages/
+│   │       │   ├── Home, Explore, Details, CreateEvent, Login...
+│   │       │   ├── account/      # Perfil, favoritos, mis eventos, reservas, reseñas
+│   │       │   └── admin/        # Backoffice: dashboard, usuarios, eventos, reportes
+│   │       └── services/         # Capa de comunicación con la API (fetch)
+│   └── mobile/                   # App Android/iOS con Expo y Expo Router (@desvan/mobile)
 │       └── src/
-│           ├── routes.jsx        # Definición de rutas
-│           ├── store.js          # Estado global (Context + Reducer)
-│           ├── components/       # Navbar, Footer, Map, NotificationBell...
-│           ├── pages/
-│           │   ├── Home, Explore, Details, CreateEvent, Login...
-│           │   ├── account/      # Perfil, favoritos, mis eventos, reservas, reseñas
-│           │   └── admin/        # Backoffice: dashboard, usuarios, eventos, reportes
-│           └── services/         # Capa de comunicación con la API (fetch)
+│           ├── app/              # Pantallas (rutas): (tabs), (auth), notificaciones...
+│           ├── components/       # Cabecera, tarjetas, modales y componentes UI
+│           └── lib/              # Sesión, formato de fechas, notificaciones...
 │
 ├── packages/
 │   └── shared/                   # Código común web/móvil (@desvan/shared)
@@ -173,6 +178,59 @@ npm run dev
 # El build (npm run build) se genera en apps/web/dist, que es lo que sirve Flask
 
 ```
+
+### App móvil (Android)
+
+La app está hecha con **Expo** y se prueba con **Expo Go** en un emulador de Android Studio (o en un móvil real).
+
+**Requisitos**
+- [Android Studio](https://developer.android.com/studio) con un emulador creado en **Device Manager** (por ejemplo, un Pixel con Android 15).
+- Dependencias instaladas desde la raíz con `npm install`.
+
+**1. Configurar la URL de la API (solo la primera vez)**
+
+```bash
+cp apps/mobile/.env.example apps/mobile/.env
+```
+
+Por defecto apunta a la API desplegada (`https://desvan-chi.vercel.app/`). Ojo: todo lo que hagas en la app (reservas, favoritos…) se guarda en la base de datos de producción.
+
+**2. Arrancar el emulador**
+
+En Android Studio: **Device Manager** → ▶ en el dispositivo. Espera a ver la pantalla de inicio de Android.
+
+> Si sale *"System UI isn't responding"*, pulsa **Wait**: es normal en el primer arranque. Si se repite o va muy lento, edita el dispositivo (**⋮ → Edit → Additional settings**): **RAM 4 GB** y **Graphics acceleration: Hardware**, y arráncalo con **⋮ → Cold Boot Now**.
+
+**3. Arrancar la app**
+
+```bash
+cd apps/mobile
+npx expo start
+```
+
+Cuando Metro esté listo, pulsa **`a`** en esa terminal: se instala Expo Go en el emulador (la primera vez) y se abre la app. Los cambios en el código se recargan solos; pulsa **`r`** para recargar la app entera (necesario, por ejemplo, al tocar los `_layout.js` de navegación).
+
+**Probar contra la API local** (sin tocar producción)
+
+Con Flask arrancado en el puerto 3001 (`pipenv run start`), crea `apps/mobile/.env.local` (no se sube al repo y tiene prioridad sobre `.env`):
+
+```env
+EXPO_PUBLIC_BACKEND_URL=http://127.0.0.1:3001/
+```
+
+Redirige el puerto del emulador a tu ordenador y arranca Metro limpiando la caché, para que lea la variable nueva:
+
+```bash
+adb reverse tcp:3001 tcp:3001
+npx expo start --clear
+```
+
+Al terminar, borra `.env.local` y vuelve a arrancar con `npx expo start --clear` para volver a la API de producción.
+
+**Problemas habituales**
+- **Expo Go muestra *"Failed to download remote update"*:** el emulador ha perdido la conexión con Metro. Ejecuta `adb reverse tcp:8081 tcp:8081` y vuelve a pulsar `a`.
+- **El puerto 8081 está ocupado:** queda un Metro anterior abierto. Ciérralo (Ctrl+C en su terminal) o arranca en otro puerto con `npx expo start --port 8082`.
+- **Comprobar que la app compila** sin abrir el emulador: `npm run check:bundle -w @desvan/mobile`.
 
 ### Variables de entorno principales
 

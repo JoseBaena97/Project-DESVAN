@@ -19,6 +19,7 @@ import {
     sortReservations,
 } from "../../lib/reservations";
 import { useStore } from "../../lib/store";
+import { useTabRefresh } from "../../lib/tabRefresh";
 import { AuthGate } from "../../components/AuthGate";
 import { ConfirmModal } from "../../components/ConfirmModal";
 import { EventImage } from "../../components/EventImage";
@@ -87,6 +88,19 @@ function ReservationList() {
         load();
     };
 
+    // Doble toque en "Reservas": vuelve arriba y recarga (sin cambiar de pestaña
+    // interna: Próximas, Completadas o Canceladas)
+    const listRef = useRef(null);
+    useTabRefresh("reservas", () => {
+        if (refreshing) return;
+        if (reservations === null) {
+            if (failed) retry();
+            return; // aún cargando
+        }
+        listRef.current?.scrollToOffset({ offset: 0, animated: true });
+        refresh();
+    });
+
     const confirmCancel = async () => {
         setBusy(true);
         const resp = await reservationService.cancelReservation(cancelling.id).catch(() => null);
@@ -152,6 +166,7 @@ function ReservationList() {
     return (
         <>
             <FlatList
+                ref={listRef}
                 data={visible}
                 keyExtractor={(item) => String(item.id)}
                 contentContainerStyle={styles.content}
