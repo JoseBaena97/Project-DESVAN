@@ -12,6 +12,7 @@ import { favoriteService } from "@desvan/shared/services";
 import { images } from "../../lib/images";
 import { formatEventDate } from "../../lib/format";
 import { useStore } from "../../lib/store";
+import { useTabRefresh } from "../../lib/tabRefresh";
 import { AuthGate } from "../../components/AuthGate";
 import { ConfirmModal } from "../../components/ConfirmModal";
 import { EventImage } from "../../components/EventImage";
@@ -72,6 +73,18 @@ function FavoriteList() {
         load();
     };
 
+    // Doble toque en "Favoritos": vuelve arriba y recarga
+    const listRef = useRef(null);
+    useTabRefresh("favoritos", () => {
+        if (refreshing) return;
+        if (favorites === null) {
+            if (failed) retry();
+            return; // aún cargando
+        }
+        listRef.current?.scrollToOffset({ offset: 0, animated: true });
+        refresh();
+    });
+
     // Como en la web, el corazón quita el favorito sin preguntar. La tarjeta
     // desaparece al momento; si la API falla, vuelve a su sitio y se avisa.
     const remove = async (favorite) => {
@@ -116,6 +129,7 @@ function FavoriteList() {
     return (
         <>
             <FlatList
+                ref={listRef}
                 data={favorites ?? []}
                 keyExtractor={(item) => String(item.id)}
                 contentContainerStyle={styles.content}

@@ -10,6 +10,7 @@ import { colors } from "@desvan/shared/theme";
 import { fontFamily } from "../../lib/fonts";
 import { AppHeader } from "../../components/AppHeader";
 import { backHeader } from "../../components/BackButton";
+import { handleTabPress } from "../../lib/tabRefresh";
 
 // Icono relleno en la pestaña activa y de contorno en el resto
 function tabIcon(name) {
@@ -57,12 +58,17 @@ function TabBarButton({
 const header = () => <AppHeader />;
 const tabBarButton = (props) => <TabBarButton {...props} />;
 const hiddenTabButton = () => null;
+const screenListeners = ({ route }) => ({
+    tabPress: () => handleTabPress(route.name),
+});
 
 export default function TabsLayout() {
     return (
         <Tabs
             // "Volver" desde el detalle regresa a la pestaña de la que se vino
             backBehavior="history"
+            // Doble toque en una pestaña: la sección se actualiza (lib/tabRefresh.js)
+            screenListeners={screenListeners}
             screenOptions={{
                 header,
                 tabBarButton,
