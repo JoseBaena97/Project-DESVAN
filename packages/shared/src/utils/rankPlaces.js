@@ -1,7 +1,7 @@
 // Reordena las sugerencias de Geoapify para dar prioridad a la ciudad (o
 // barrio) que se ha escrito. Geoapify mezcla resultados de pueblos cercanos:
 // con "Calle Mayor Madrid" devuelve antes la Calle Mayor de Algete que la de
-// Madrid capital. Sin dependencias para poder probarlo fuera del navegador.
+// Madrid capital. Sin dependencias: lo usan la web y la app (lib/geoapify.js).
 
 // palabras que no cuentan al comparar nombres: "El Rastro" = "Rastro",
 // "Plaza de España" = "Plaza España"

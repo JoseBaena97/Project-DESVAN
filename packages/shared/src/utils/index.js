@@ -10,3 +10,11 @@ export {
     validateLogin,
     validateRegister,
 } from "./validation.js";
+export {
+    containsWords,
+    mentionsPlace,
+    normalize,
+    rankPlaces,
+    removeWords,
+    searchPlaces,
+} from "./rankPlaces.js";
