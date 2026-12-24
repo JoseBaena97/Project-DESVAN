@@ -3,7 +3,7 @@
 // Clave: VITE_GEOAPIFY_API_KEY (es pública: restríngela a tus dominios
 // en myprojects.geoapify.com).
 
-import { searchPlaces } from "./rankPlaces";
+import { searchPlaces } from "@desvan/shared/utils";
 
 const API_KEY = import.meta.env.VITE_GEOAPIFY_API_KEY;
 const API = "https://api.geoapify.com/v1/geocode";
@@ -20,7 +20,7 @@ const toPlace = (r) => ({
 });
 
 // Sugerencias mientras se escribe. Prioriza resultados en España y, si se
-// escribe una ciudad o barrio, los de ese sitio (ver rankPlaces.js).
+// escribe una ciudad o barrio, los de ese sitio (ver packages/shared/src/utils/rankPlaces.js).
 export const autocompleteAddress = async (text, { signal } = {}) => {
 	if (!API_KEY || !text || text.trim().length < 3) return [];
 	const request = async (params, endpoint = "autocomplete") => {

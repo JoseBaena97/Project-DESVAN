@@ -1,17 +1,37 @@
-// Perfil (privada): la "cédula personal" de la web (account/Profile.jsx),
-// de momento solo para consultar; editarla llega con E4-05.
+// Perfil (privada): la "cédula personal" de la web (account/Profile.jsx).
+// Con "Editar perfil" los datos pasan a ser campos (E4-05): nombre,
+// apellidos, teléfono con prefijo, correo, dirección y foto. "Guardar
+// cambios" sube la foto nueva (si la hay) y guarda el resto; "Descartar
+// cambios" vuelve a los datos guardados. Los fallos y el "¡Perfil
+// actualizado!" salen en el modal de avisos de la app (ConfirmModal).
 import { useRef, useState } from "react";
-import { Image, RefreshControl, StyleSheet, View } from "react-native";
+import {
+    FlatList,
+    Image,
+    Modal,
+    Pressable,
+    RefreshControl,
+    StyleSheet,
+    TextInput,
+    View,
+} from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import * as ImagePicker from "expo-image-picker";
 import { colors, palette, spacing } from "@desvan/shared/theme";
-import { authService } from "@desvan/shared/services";
+import { authService, uploadService } from "@desvan/shared/services";
 import { useStore } from "../../lib/store";
+import { preparePhoto } from "../../lib/photo";
 import { useTabRefresh } from "../../lib/tabRefresh";
 import { logout } from "../../lib/auth";
+import { fontFamily } from "../../lib/fonts";
 import { images } from "../../lib/images";
+import { PHONE_PREFIXES, joinPhone, prefixLabel, splitPhone } from "../../lib/phone";
+import { AddressAutocomplete } from "../../components/AddressAutocomplete";
 import { AuthGate } from "../../components/AuthGate";
 import { ConfirmModal } from "../../components/ConfirmModal";
 import { Button, PageHeader, Screen, Text } from "../../components/ui";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Profile() {
     return (
@@ -25,6 +45,20 @@ export default function Profile() {
     );
 }
 
+// Datos del formulario a partir del usuario guardado
+function formFromUser(user) {
+    const profile = user.profile ?? {};
+    const { prefix, number } = splitPhone(profile.phone);
+    return {
+        firstname: profile.firstname ?? "",
+        lastname: profile.lastname ?? "",
+        prefix,
+        number,
+        email: user.email ?? "",
+        address: profile.address ?? "",
+    };
+}
+
 function ProfileContent() {
     const { store, dispatch } = useStore();
     const [confirmingLogout, setConfirmingLogout] = useState(false);
@@ -33,6 +67,16 @@ function ProfileContent() {
     const scrollRef = useRef(null);
     const { user } = store;
     const profile = user.profile ?? {};
+
+    // Edición: null = consultando; si no, los valores de los campos
+    const [form, setForm] = useState(null);
+    const [photo, setPhoto] = useState(null); // foto elegida, aún sin subir
+    const [saving, setSaving] = useState(false);
+    // Fallo al guardar: { title, message }, en el modal de avisos de la app
+    const [error, setError] = useState(null);
+    const [choosingPrefix, setChoosingPrefix] = useState(false);
+    const [saved, setSaved] = useState(false);
+    const editing = form !== null;
 
     // Vuelve a pedir los datos del usuario. Si falla (sin conexión), se queda
     // con los que había: no cierra la sesión.
@@ -56,6 +100,99 @@ function ProfileContent() {
         refresh();
     });
 
+    const setField = (name) => (value) => {
+        setForm((prev) => ({ ...prev, [name]: value }));
+        setError(null);
+    };
+
+    const startEditing = () => {
+        setForm(formFromUser(user));
+        setPhoto(null);
+        setError(null);
+        setSaved(false);
+    };
+
+    const discard = () => {
+        setForm(null);
+        setPhoto(null);
+        setError(null);
+    };
+
+    const pickPhoto = async () => {
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ["images"],
+            allowsEditing: true,
+            aspect: [4, 5],
+            quality: 0.7,
+        }).catch(() => null);
+        if (result && !result.canceled && result.assets?.[0]) {
+            setPhoto(result.assets[0]);
+            setError(null);
+        }
+    };
+
+    const save = async () => {
+        const email = form.email.trim();
+        if (!EMAIL_PATTERN.test(email)) {
+            setError({
+                title: "Correo no válido",
+                message: "Escribe un correo electrónico válido, por ejemplo nombre@correo.com.",
+            });
+            return;
+        }
+
+        setSaving(true);
+        setError(null);
+
+        let profile_picture_url;
+        if (photo) {
+            try {
+                const uploaded = await uploadService.uploadImage(
+                    await preparePhoto(photo),
+                    "profiles",
+                );
+                profile_picture_url = uploaded?.url;
+            } catch {
+                // se avisa abajo
+            }
+            if (!profile_picture_url) {
+                setSaving(false);
+                setError({
+                    title: "No se ha podido subir la foto",
+                    message:
+                        "Comprueba tu conexión e inténtalo de nuevo. El resto de cambios siguen sin guardar.",
+                });
+                return;
+            }
+        }
+
+        const resp = await authService.updateProfile({
+            email,
+            firstname: form.firstname.trim(),
+            lastname: form.lastname.trim(),
+            phone: joinPhone(form.prefix, form.number),
+            address: form.address.trim(),
+            ...(profile_picture_url ? { profile_picture_url } : {}),
+        });
+        setSaving(false);
+
+        const updated = resp?.data;
+        if (!updated) {
+            setError({
+                title: "No se han guardado los cambios",
+                message:
+                    "Puede que ese correo ya lo use otra cuenta o que haya un problema de conexión. Revísalo e inténtalo de nuevo.",
+            });
+            return;
+        }
+        dispatch({ type: "auth", payload: { user: updated } });
+        setForm(null);
+        setPhoto(null);
+        setSaved(true);
+    };
+
+    const photoUri = photo?.uri ?? user.profile_picture_url;
+
     return (
         <Screen
             scroll
@@ -65,6 +202,7 @@ function ProfileContent() {
                 <RefreshControl
                     refreshing={refreshing}
                     onRefresh={refresh}
+                    enabled={!editing}
                     colors={[colors.primary]}
                     tintColor={colors.primary}
                 />
@@ -91,12 +229,15 @@ function ProfileContent() {
                 </View>
 
                 <View style={styles.photoBlock}>
-                    <View style={styles.photo}>
-                        {user.profile_picture_url ? (
-                            <Image
-                                source={{ uri: user.profile_picture_url }}
-                                style={styles.photoImage}
-                            />
+                    <Pressable
+                        onPress={pickPhoto}
+                        disabled={!editing || saving}
+                        accessibilityRole={editing ? "button" : "image"}
+                        accessibilityLabel={editing ? "Cambiar foto" : "Foto de perfil"}
+                        style={styles.photo}
+                    >
+                        {photoUri ? (
+                            <Image source={{ uri: photoUri }} style={styles.photoImage} />
                         ) : (
                             <Text
                                 font="account"
@@ -104,10 +245,22 @@ function ProfileContent() {
                                 style={styles.photoEmpty}
                                 align="center"
                             >
-                                Sin foto
+                                {editing ? "Sube tu foto" : "Sin foto"}
                             </Text>
                         )}
-                    </View>
+                        {editing && (
+                            <View style={styles.photoUpload}>
+                                <Ionicons name="camera" size={15} color={colors.textOnPrimary} />
+                                <Text
+                                    font="sansBold"
+                                    color={colors.textOnPrimary}
+                                    style={styles.photoUploadText}
+                                >
+                                    Cambiar foto
+                                </Text>
+                            </View>
+                        )}
+                    </Pressable>
                     <Text font="serif" style={styles.photoName} align="center">
                         {user.username}
                     </Text>
@@ -115,16 +268,125 @@ function ProfileContent() {
                 </View>
 
                 <Section title="IDENTIDAD PRIVADA">
-                    <Field icon="person" label="NOMBRE" value={profile.firstname} />
-                    <Field icon="person" label="APELLIDOS" value={profile.lastname} />
-                    <Field icon="call" label="TELÉFONO DE CONTACTO" value={profile.phone} />
-                    <Field icon="mail" label="CORREO ELECTRÓNICO" value={user.email} />
+                    {editing ? (
+                        <>
+                            <EditField
+                                icon="person"
+                                label="NOMBRE"
+                                value={form.firstname}
+                                onChangeText={setField("firstname")}
+                                autoComplete="given-name"
+                                textContentType="givenName"
+                                editable={!saving}
+                            />
+                            <EditField
+                                icon="person"
+                                label="APELLIDOS"
+                                value={form.lastname}
+                                onChangeText={setField("lastname")}
+                                autoComplete="family-name"
+                                textContentType="familyName"
+                                editable={!saving}
+                            />
+                            <View style={styles.field}>
+                                <FieldLabel icon="call" label="TELÉFONO DE CONTACTO" />
+                                <View style={styles.phoneRow}>
+                                    <Pressable
+                                        onPress={() => setChoosingPrefix(true)}
+                                        disabled={saving}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Prefijo ${form.prefix}. Cambiar prefijo`}
+                                        style={({ pressed }) => [
+                                            styles.prefix,
+                                            pressed && styles.pressed,
+                                        ]}
+                                    >
+                                        <Text font="mono" style={styles.prefixText}>
+                                            {prefixLabel(form.prefix)}
+                                        </Text>
+                                        <Ionicons
+                                            name="chevron-down"
+                                            size={14}
+                                            color={colors.textMuted}
+                                        />
+                                    </Pressable>
+                                    <FieldInput
+                                        value={form.number}
+                                        onChangeText={setField("number")}
+                                        placeholder="600 000 000"
+                                        keyboardType="phone-pad"
+                                        autoComplete="tel"
+                                        textContentType="telephoneNumber"
+                                        accessibilityLabel="Teléfono de contacto"
+                                        editable={!saving}
+                                        style={styles.flex}
+                                    />
+                                </View>
+                            </View>
+                            <EditField
+                                icon="mail"
+                                label="CORREO ELECTRÓNICO"
+                                value={form.email}
+                                onChangeText={setField("email")}
+                                keyboardType="email-address"
+                                autoCapitalize="none"
+                                autoCorrect={false}
+                                autoComplete="email"
+                                textContentType="emailAddress"
+                                editable={!saving}
+                            />
+                        </>
+                    ) : (
+                        <>
+                            <Field icon="person" label="NOMBRE" value={profile.firstname} />
+                            <Field icon="person" label="APELLIDOS" value={profile.lastname} />
+                            <Field icon="call" label="TELÉFONO DE CONTACTO" value={profile.phone} />
+                            <Field icon="mail" label="CORREO ELECTRÓNICO" value={user.email} />
+                        </>
+                    )}
                 </Section>
 
                 <Section title="LOGÍSTICA Y RESIDENCIA">
-                    <Field icon="location" label="DIRECCIÓN" value={profile.address} />
+                    {editing ? (
+                        <View style={styles.field}>
+                            <FieldLabel icon="location" label="DIRECCIÓN" />
+                            <AddressAutocomplete
+                                value={form.address}
+                                onChangeText={setField("address")}
+                                onSelect={(place) => setField("address")(place.address)}
+                                placeholder="Busca tu dirección..."
+                                accessibilityLabel="dirección"
+                                editable={!saving}
+                                renderInput={(props) => <FieldInput {...props} />}
+                            />
+                        </View>
+                    ) : (
+                        <Field icon="location" label="DIRECCIÓN" value={profile.address} />
+                    )}
                 </Section>
             </View>
+
+            {editing ? (
+                <View style={styles.actions}>
+                    <Button
+                        title="Descartar cambios"
+                        variant="secondary"
+                        icon="close"
+                        onPress={discard}
+                        disabled={saving}
+                        style={styles.flex}
+                    />
+                    <Button
+                        title="Guardar cambios"
+                        icon="save-outline"
+                        onPress={save}
+                        loading={saving}
+                        style={styles.flex}
+                    />
+                </View>
+            ) : (
+                <Button title="Editar perfil" icon="create-outline" onPress={startEditing} />
+            )}
 
             <View style={styles.banner}>
                 <Ionicons name="id-card-outline" size={30} color={colors.text} />
@@ -163,6 +425,35 @@ function ProfileContent() {
                 onClose={() => setConfirmingLogout(false)}
             />
 
+            <ConfirmModal
+                visible={Boolean(error)}
+                icon="alert-circle"
+                title={error?.title}
+                message={error?.message}
+                confirmLabel="Entendido"
+                onClose={() => setError(null)}
+            />
+            <ConfirmModal
+                visible={saved}
+                icon="checkmark-circle"
+                title="¡Perfil actualizado!"
+                message="Tus datos se han guardado correctamente."
+                confirmLabel="Entendido"
+                onClose={() => setSaved(false)}
+            />
+
+            {editing && (
+                <PrefixPicker
+                    visible={choosingPrefix}
+                    selected={form.prefix}
+                    onSelect={(code) => {
+                        setField("prefix")(code);
+                        setChoosingPrefix(false);
+                    }}
+                    onClose={() => setChoosingPrefix(false)}
+                />
+            )}
+
             <Text variant="small" align="center" color={colors.textSubtle}>
                 BIBLIOTECA DEL DESVÁN · EST. 2026
             </Text>
@@ -194,15 +485,21 @@ function Section({ title, children }) {
     );
 }
 
+function FieldLabel({ icon, label }) {
+    return (
+        <View style={styles.fieldLabel}>
+            <Ionicons name={icon} size={11} color={colors.textMuted} />
+            <Text font="account" color={colors.textMuted} style={styles.fieldLabelText}>
+                {label}
+            </Text>
+        </View>
+    );
+}
+
 function Field({ icon, label, value }) {
     return (
         <View style={styles.field}>
-            <View style={styles.fieldLabel}>
-                <Ionicons name={icon} size={11} color={colors.textMuted} />
-                <Text font="account" color={colors.textMuted} style={styles.fieldLabelText}>
-                    {label}
-                </Text>
-            </View>
+            <FieldLabel icon={icon} label={label} />
             <Text font="mono" style={styles.fieldValue}>
                 {value || "—"}
             </Text>
@@ -210,9 +507,112 @@ function Field({ icon, label, value }) {
     );
 }
 
+// Campo de la cédula en modo edición: la misma línea punteada, que se pone
+// roja al escribir en él
+function FieldInput({ style, onFocus, onBlur, ...props }) {
+    const [focused, setFocused] = useState(false);
+    return (
+        <TextInput
+            placeholderTextColor={colors.placeholder}
+            {...props}
+            onFocus={(e) => {
+                setFocused(true);
+                onFocus?.(e);
+            }}
+            onBlur={(e) => {
+                setFocused(false);
+                onBlur?.(e);
+            }}
+            style={[
+                styles.fieldValue,
+                styles.fieldInput,
+                { fontFamily: fontFamily("mono") },
+                focused && styles.fieldInputFocused,
+                style,
+            ]}
+            {...props}
+        />
+    );
+}
+
+function EditField({ icon, label, ...props }) {
+    return (
+        <View style={styles.field}>
+            <FieldLabel icon={icon} label={label} />
+            <FieldInput accessibilityLabel={label.toLowerCase()} {...props} />
+        </View>
+    );
+}
+
+// Lista de prefijos con el marco de los modales de la app
+function PrefixPicker({ visible, selected, onSelect, onClose }) {
+    return (
+        <Modal
+            visible={visible}
+            transparent
+            animationType="fade"
+            statusBarTranslucent
+            onRequestClose={onClose}
+        >
+            <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Cerrar">
+                <Pressable style={styles.pickerCard} onPress={() => {}} accessible={false}>
+                    <View style={styles.pickerHeader}>
+                        <Text font="sansBold" style={styles.pickerTitle} accessibilityRole="header">
+                            Prefijo del teléfono
+                        </Text>
+                        <Pressable
+                            onPress={onClose}
+                            hitSlop={10}
+                            accessibilityRole="button"
+                            accessibilityLabel="Cerrar"
+                        >
+                            <Ionicons name="close" size={20} color={colors.textMuted} />
+                        </Pressable>
+                    </View>
+                    <FlatList
+                        data={PHONE_PREFIXES}
+                        keyExtractor={(item) => item.code}
+                        renderItem={({ item }) => {
+                            const active = item.code === selected;
+                            return (
+                                <Pressable
+                                    onPress={() => onSelect(item.code)}
+                                    accessibilityRole="radio"
+                                    accessibilityState={{ checked: active }}
+                                    style={({ pressed }) => [
+                                        styles.prefixOption,
+                                        active && styles.prefixOptionActive,
+                                        pressed && styles.pressed,
+                                    ]}
+                                >
+                                    <Text
+                                        font={active ? "sansBold" : "sans"}
+                                        color={active ? colors.primary : colors.text}
+                                        style={styles.flex}
+                                    >
+                                        {item.label}
+                                    </Text>
+                                    {active && (
+                                        <Ionicons
+                                            name="checkmark"
+                                            size={18}
+                                            color={colors.primary}
+                                        />
+                                    )}
+                                </Pressable>
+                            );
+                        }}
+                    />
+                </Pressable>
+            </Pressable>
+        </Modal>
+    );
+}
+
 const styles = StyleSheet.create({
     content: { paddingTop: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg },
     flex: { flex: 1 },
+    pressed: { opacity: 0.7 },
 
     file: {
         backgroundColor: colors.surfaceMuted,
@@ -247,6 +647,19 @@ const styles = StyleSheet.create({
     },
     photoImage: { width: "100%", height: "100%" },
     photoEmpty: { fontSize: 14 },
+    photoUpload: {
+        position: "absolute",
+        left: 0,
+        right: 0,
+        bottom: 0,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        paddingVertical: 9,
+        backgroundColor: "rgba(61, 39, 29, 0.72)",
+    },
+    photoUploadText: { fontSize: 13 },
     photoName: { fontSize: 18 },
     stamp: {
         borderWidth: 2,
@@ -282,6 +695,32 @@ const styles = StyleSheet.create({
         borderStyle: "dotted",
         borderBottomColor: "#b8a894",
     },
+    fieldInput: {
+        minHeight: 40,
+        paddingHorizontal: 8,
+        borderTopLeftRadius: 6,
+        borderTopRightRadius: 6,
+        backgroundColor: "rgba(255, 255, 255, 0.75)",
+    },
+    fieldInputFocused: {
+        borderBottomColor: colors.primary,
+        borderBottomWidth: 2,
+        borderStyle: "solid",
+    },
+    phoneRow: { flexDirection: "row", alignItems: "stretch", gap: spacing.xs },
+    prefix: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        paddingHorizontal: 10,
+        borderRadius: 6,
+        borderWidth: 1,
+        borderColor: "#d9c9b6",
+        backgroundColor: "rgba(255, 255, 255, 0.75)",
+    },
+    prefixText: { fontSize: 14, color: colors.text },
+
+    actions: { flexDirection: "row", gap: spacing.sm },
 
     banner: {
         flexDirection: "row",
@@ -295,4 +734,37 @@ const styles = StyleSheet.create({
     },
     bannerTitle: { fontSize: 17, lineHeight: 22, marginBottom: 4 },
     bannerText: { fontSize: 13, lineHeight: 20 },
+
+    backdrop: {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        padding: spacing.lg,
+        backgroundColor: "rgba(61, 39, 29, 0.72)",
+    },
+    pickerCard: {
+        width: "100%",
+        maxWidth: 360,
+        maxHeight: "75%",
+        paddingTop: 22,
+        paddingBottom: 12,
+        borderRadius: 24,
+        backgroundColor: colors.surface,
+        elevation: 12,
+    },
+    pickerHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: 22,
+        marginBottom: spacing.sm,
+    },
+    pickerTitle: { fontSize: 18, color: colors.text },
+    prefixOption: {
+        flexDirection: "row",
+        alignItems: "center",
+        paddingVertical: 13,
+        paddingHorizontal: 22,
+    },
+    prefixOptionActive: { backgroundColor: "#fbf4ec" },
 });
