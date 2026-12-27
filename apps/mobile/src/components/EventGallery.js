@@ -1,12 +1,17 @@
 // Galería del detalle de evento (E5-03): portada y fotos, deslizando en horizontal.
-//   <EventGallery images={[cover, ...gallery]} height={260} width={340} />
-// Sin width ocupa todo el ancho de la pantalla.
+//   <EventGallery images={[cover, ...gallery]} height={260} width={340} onOpen={(i) => …} />
+// Sin width ocupa todo el ancho de la pantalla. Con onOpen, tocar una foto la
+// abre (en el detalle, la "Galería de fotos" a pantalla completa).
+// Con varias fotos, arriba a la izquierda va el contador "1 / 3" (abajo están
+// los botones Compartir, Guardar y Ver todas).
 import { useCallback, useState } from "react";
-import { FlatList, StyleSheet, View, useWindowDimensions } from "react-native";
-import { colors, radii, spacing } from "@desvan/shared/theme";
+import { FlatList, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { radii, spacing } from "@desvan/shared/theme";
 import { EventImage } from "./EventImage";
+import { Text } from "./ui";
 
-export function EventGallery({ images, height = 260, width: fixedWidth }) {
+export function EventGallery({ images, height = 260, width: fixedWidth, onOpen }) {
     const window = useWindowDimensions();
     const width = fixedWidth ?? window.width;
     const [index, setIndex] = useState(0);
@@ -17,17 +22,33 @@ export function EventGallery({ images, height = 260, width: fixedWidth }) {
         [width],
     );
 
-    // Sin fotos: un único hueco de respaldo
-    if (photos.length <= 1) {
-        return <EventImage uri={photos[0]} style={{ width, height }} />;
-    }
+    const renderPhoto = (uri, i) => {
+        const image = <EventImage uri={uri} style={{ width, height }} />;
+        if (!onOpen || !uri) return image;
+        return (
+            <Pressable
+                onPress={() => onOpen(i)}
+                accessibilityRole="imagebutton"
+                accessibilityLabel={
+                    photos.length > 1
+                        ? `Ver foto ${i + 1} de ${photos.length} en grande`
+                        : "Ver la foto en grande"
+                }
+            >
+                {image}
+            </Pressable>
+        );
+    };
+
+    // Una foto o ninguna (hueco de respaldo)
+    if (photos.length <= 1) return renderPhoto(photos[0], 0);
 
     return (
         <View>
             <FlatList
                 data={photos}
                 keyExtractor={(uri, i) => `${i}-${uri}`}
-                renderItem={({ item }) => <EventImage uri={item} style={{ width, height }} />}
+                renderItem={({ item, index: i }) => renderPhoto(item, i)}
                 horizontal
                 pagingEnabled
                 showsHorizontalScrollIndicator={false}
@@ -35,27 +56,28 @@ export function EventGallery({ images, height = 260, width: fixedWidth }) {
                 getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
                 accessibilityLabel={`Galería con ${photos.length} fotos`}
             />
-            <View style={styles.dots} pointerEvents="none">
-                {photos.map((uri, i) => (
-                    <View key={`${i}-${uri}`} style={[styles.dot, i === index && styles.dotActive]} />
-                ))}
+            <View style={styles.counter} pointerEvents="none">
+                <Ionicons name="images" size={13} color="#fff" />
+                <Text font="sansSemibold" style={styles.counterText}>
+                    {index + 1} / {photos.length}
+                </Text>
             </View>
         </View>
     );
 }
 
 const styles = StyleSheet.create({
-    dots: {
+    counter: {
         position: "absolute",
-        bottom: spacing.sm,
-        alignSelf: "center",
+        top: spacing.sm,
+        left: spacing.sm,
         flexDirection: "row",
-        gap: 6,
-        paddingHorizontal: spacing.xs,
+        alignItems: "center",
+        gap: 5,
+        paddingHorizontal: 10,
         paddingVertical: 4,
         borderRadius: radii.pill,
-        backgroundColor: "rgba(0,0,0,0.35)",
+        backgroundColor: "rgba(0,0,0,0.5)",
     },
-    dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.55)" },
-    dotActive: { backgroundColor: colors.surface },
+    counterText: { fontSize: 12.5, color: "#fff" },
 });
