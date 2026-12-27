@@ -4,9 +4,12 @@
 // Para publicar hace falta tener teléfono y dirección en el perfil (si no,
 // el modal "Perfil incompleto" lleva a completarlo, como en la web).
 // "Publicar evento" sube las fotos, crea el evento y abre su detalle.
+// Con ?eventId=… (desde Mis eventos) es "Editar evento": carga el evento en el
+// formulario, sube solo las fotos nuevas y "Actualizar evento" lo guarda,
+// avisa con "¡Evento actualizado!" y vuelve a Mis eventos.
 import { useEffect, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
 import { colors, palette, spacing } from "@desvan/shared/theme";
@@ -19,7 +22,7 @@ import { AddressAutocomplete } from "../components/AddressAutocomplete";
 import { AuthGate } from "../components/AuthGate";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { DateTimeModal } from "../components/DateTimeModal";
-import { Button, PageHeader, Text } from "../components/ui";
+import { Button, ErrorState, Loader, PageHeader, Text } from "../components/ui";
 
 const EVENT_TYPES = [
     { value: "publico", label: "Público", icon: "globe-outline" },
@@ -94,6 +97,42 @@ const startOfToday = () => {
 const combine = (day, time) =>
     new Date(day.getFullYear(), day.getMonth(), day.getDate(), time.getHours(), time.getMinutes());
 
+// Foto ya subida (al editar): se guarda como { uri, remote: true } para
+// tratarla igual que las elegidas en la galería del móvil
+const remoteImage = (url) => (url ? { uri: url, remote: true } : null);
+
+// Evento de la API → valores del formulario (fechas y horas en hora local)
+function eventToForm(event) {
+    const start = event.start_time ? new Date(event.start_time) : null;
+    const end = event.end_time ? new Date(event.end_time) : null;
+    const day = (date, fallback) => {
+        const d = date ?? (fallback ? new Date(fallback) : null);
+        if (!d || Number.isNaN(d.getTime())) return null;
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    };
+    return {
+        title: event.title ?? "",
+        event_type: event.event_type ?? "",
+        description: event.description ?? "",
+        max_capacity: event.max_capacity ? String(event.max_capacity) : "",
+        exact_address: event.exact_address ?? "",
+        latitude: event.latitude ?? null,
+        longitude: event.longitude ?? null,
+        startDate: day(start, event.start_date),
+        endDate: day(end, event.end_date),
+        startTime: start,
+        endTime: end,
+        category_id: event.event_categories?.[0]?.category?.id ?? null,
+    };
+}
+
+// URL de una foto: la que ya tenía o la que devuelve al subirla
+async function photoUrl(image, folder) {
+    if (image.remote) return image.uri;
+    const uploaded = await uploadService.uploadImage(await preparePhoto(image), folder);
+    return uploaded.url;
+}
+
 export default function CreateEvent() {
     return (
         <AuthGate
@@ -108,9 +147,13 @@ export default function CreateEvent() {
 
 function CreateEventForm() {
     const { store, dispatch } = useStore();
+    const { eventId } = useLocalSearchParams();
+    const editingId = eventId ? Number(eventId) : null;
+    // Al editar: "loading" mientras se pide el evento, "error" si falla
+    const [loadState, setLoadState] = useState(editingId ? "loading" : "ready");
     const [form, setForm] = useState(EMPTY_FORM);
     const [tagIds, setTagIds] = useState([]);
-    const [cover, setCover] = useState(null); // foto elegida, aún sin subir
+    const [cover, setCover] = useState(null); // foto elegida (o la que ya tenía)
     const [gallery, setGallery] = useState([]);
     const [categories, setCategories] = useState([]);
     const [tags, setTags] = useState([]);
@@ -120,6 +163,7 @@ function CreateEventForm() {
     const [pickerOpen, setPickerOpen] = useState(false);
     const [publishing, setPublishing] = useState(false);
     const [error, setError] = useState(null); // { title, message }
+    const [updated, setUpdated] = useState(false); // aviso tras editar
     // null = aún se está comprobando (no se enseña "Perfil incompleto")
     const [verified, setVerified] = useState(store.user?.is_verified ? true : null);
 
@@ -144,6 +188,27 @@ function CreateEventForm() {
         // solo al abrir la pantalla
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    const loadEvent = async () => {
+        setLoadState("loading");
+        const resp = await eventService.getEvent(editingId).catch(() => null);
+        const event = resp?.data;
+        if (!event?.id) {
+            setLoadState("error");
+            return;
+        }
+        setForm(eventToForm(event));
+        setTagIds((event.event_tags ?? []).map((et) => et.tag?.id).filter(Boolean));
+        setCover(remoteImage(event.image_url?.cover));
+        setGallery((event.image_url?.gallery ?? []).map(remoteImage).filter(Boolean));
+        setLoadState("ready");
+    };
+
+    useEffect(() => {
+        if (editingId) loadEvent();
+        // solo al abrir la pantalla
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [editingId]);
 
     const setField = (name) => (value) => setForm((prev) => ({ ...prev, [name]: value }));
 
@@ -251,25 +316,17 @@ function CreateEventForm() {
         }
 
         setPublishing(true);
-        let image_url;
+        // Al editar se manda siempre (null si no queda ninguna), así quitar una
+        // foto también se guarda
+        let image_url = editingId ? null : undefined;
         try {
             if (cover || gallery.length) {
                 image_url = {};
-                if (cover) {
-                    const uploaded = await uploadService.uploadImage(
-                        await preparePhoto(cover),
-                        "events",
-                    );
-                    image_url.cover = uploaded.url;
-                }
+                if (cover) image_url.cover = await photoUrl(cover, "events");
                 if (gallery.length) {
                     image_url.gallery = [];
-                    for (const asset of gallery) {
-                        const uploaded = await uploadService.uploadImage(
-                            await preparePhoto(asset),
-                            "events/gallery",
-                        );
-                        image_url.gallery.push(uploaded.url);
+                    for (const image of gallery) {
+                        image_url.gallery.push(await photoUrl(image, "events/gallery"));
                     }
                 }
             }
@@ -277,8 +334,9 @@ function CreateEventForm() {
             setPublishing(false);
             setError({
                 title: "No se han podido subir las fotos",
-                message:
-                    "Comprueba tu conexión e inténtalo de nuevo. El evento aún no se ha publicado.",
+                message: editingId
+                    ? "Comprueba tu conexión e inténtalo de nuevo. Los cambios aún no se han guardado."
+                    : "Comprueba tu conexión e inténtalo de nuevo. El evento aún no se ha publicado.",
             });
             return;
         }
@@ -296,9 +354,28 @@ function CreateEventForm() {
             end_time: combine(form.endDate, form.endTime).toISOString(),
             category_id: form.category_id,
             tag_ids: tagIds,
-            ...(form.event_type === "privado" ? { max_capacity: Number(form.max_capacity) } : {}),
-            ...(image_url ? { image_url } : {}),
+            ...(form.event_type === "privado"
+                ? { max_capacity: Number(form.max_capacity) }
+                : editingId
+                  ? { max_capacity: null } // al pasar a público ya no hay aforo
+                  : {}),
+            ...(image_url !== undefined ? { image_url } : {}),
         };
+
+        if (editingId) {
+            const data = await eventService.updateEvent(editingId, payload).catch(() => null);
+            setPublishing(false);
+            if (data) {
+                setUpdated(true); // al cerrar el aviso vuelve a Mis eventos
+                return;
+            }
+            setError({
+                title: "No se ha actualizado el evento",
+                message:
+                    "Ha habido un problema al guardar los cambios. Comprueba tu conexión e inténtalo de nuevo.",
+            });
+            return;
+        }
 
         const data = await eventService.createEvent(payload);
         setPublishing(false);
@@ -316,6 +393,14 @@ function CreateEventForm() {
         });
     };
 
+    if (loadState !== "ready") {
+        return loadState === "error" ? (
+            <ErrorState message="No hemos podido cargar el evento." onRetry={loadEvent} />
+        ) : (
+            <Loader message="Cargando el evento…" style={styles.loader} />
+        );
+    }
+
     return (
         <>
             <ScrollView
@@ -324,8 +409,12 @@ function CreateEventForm() {
                 automaticallyAdjustKeyboardInsets
             >
                 <PageHeader
-                    title="Crea tu evento"
-                    subtitle="Comparte tu rastro, feria o mercado con la comunidad de Desván."
+                    title={editingId ? "Editar evento" : "Crea tu evento"}
+                    subtitle={
+                        editingId
+                            ? "Actualiza los datos de tu rastro, feria o mercado."
+                            : "Comparte tu rastro, feria o mercado con la comunidad de Desván."
+                    }
                 />
 
                 <Section icon="create-outline" title="Información básica">
@@ -547,9 +636,9 @@ function CreateEventForm() {
 
                     {gallery.length > 0 && (
                         <View style={styles.thumbs}>
-                            {gallery.map((asset, i) => (
-                                <View key={asset.uri} style={styles.thumb}>
-                                    <Image source={{ uri: asset.uri }} style={styles.thumbImage} />
+                            {gallery.map((image, i) => (
+                                <View key={image.uri} style={styles.thumb}>
+                                    <Image source={{ uri: image.uri }} style={styles.thumbImage} />
                                     <RemoveButton
                                         label={`Quitar imagen ${i + 1}`}
                                         onPress={() =>
@@ -610,8 +699,8 @@ function CreateEventForm() {
                 </View>
 
                 <Button
-                    title="Publicar evento"
-                    icon="megaphone-outline"
+                    title={editingId ? "Actualizar evento" : "Publicar evento"}
+                    icon={editingId ? "save-outline" : "megaphone-outline"}
                     onPress={publish}
                     loading={publishing}
                 />
@@ -638,7 +727,26 @@ function CreateEventForm() {
                 onClose={() => setError(null)}
             />
             <ConfirmModal
-                visible={verified === false}
+                visible={updated}
+                icon="checkmark-circle"
+                title="¡Evento actualizado!"
+                message={
+                    <>
+                        Los cambios de{" "}
+                        <Text font="sansBold" style={styles.modalBold}>
+                            {form.title.trim() || "tu evento"}
+                        </Text>{" "}
+                        se han guardado correctamente.
+                    </>
+                }
+                confirmLabel="Entendido"
+                onClose={() => {
+                    setUpdated(false);
+                    router.back(); // vuelve a Mis eventos, que se recarga
+                }}
+            />
+            <ConfirmModal
+                visible={verified === false && !editingId}
                 icon="id-card-outline"
                 title="Perfil incompleto"
                 message="Para publicar eventos en el Desván necesitas tener tu teléfono de contacto y tu dirección registrados en tu perfil. Una vez completados, tu identidad quedará verificada y podrás crear eventos."
@@ -781,6 +889,7 @@ const UPLOAD_BORDER = "#dfc9b4";
 
 const styles = StyleSheet.create({
     content: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.lg },
+    loader: { flex: 1 },
     flex: { flex: 1 },
     pressed: { opacity: 0.8 },
 
@@ -926,4 +1035,5 @@ const styles = StyleSheet.create({
     tipTitle: { fontSize: 14, color: colors.text },
     tipText: { fontSize: 13.5, lineHeight: 19, marginTop: 1 },
     mascot: { alignSelf: "center", width: 120, height: 120, marginBottom: spacing.md },
+    modalBold: { color: colors.text },
 });

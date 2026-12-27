@@ -31,6 +31,7 @@ export default function RootLayout() {
 //             de abajo siga visible
 //   (auth)  → login y registro, como modal sobre las pestañas
 //   notificaciones y crear-evento → desde la cabecera, encima de las pestañas
+//   mis-eventos → desde el perfil, también encima de las pestañas
 function App() {
     const { store, dispatch } = useStore();
     const startup = useStartup(dispatch);
@@ -66,6 +67,7 @@ function App() {
             <Stack.Screen name="(auth)" options={{ presentation: "modal" }} />
             <Stack.Screen name="notificaciones" options={backHeader} />
             <Stack.Screen name="crear-evento" options={backHeader} />
+            <Stack.Screen name="mis-eventos" options={backHeader} />
         </Stack>
     );
 }
