@@ -1,6 +1,6 @@
 // Foto de un evento. Sin foto, o si no carga, el logo en gris de El Desván,
 // como en la web.
-//   <EventImage uri={event.image_url?.cover} style={{ height: 168 }} />
+//   <EventImage uri={eventCover(event)} style={{ height: 168 }} />
 // El estado de error va por URL: si FlashList recicla la celda con otra foto,
 // el key cambia y empieza de cero.
 import { useState } from "react";
@@ -28,12 +28,22 @@ function EventImageBase({ uri, style }) {
     );
 }
 
+// Foto principal del evento o, si no tiene, la primera de la galería
+export function eventCover(event) {
+    return event?.image_url?.cover || event?.image_url?.gallery?.[0];
+}
+
 export function EventImage(props) {
     return <EventImageBase key={props.uri ?? "none"} {...props} />;
 }
 
 const styles = StyleSheet.create({
     image: { backgroundColor: colors.iconBackground },
-    placeholder: { alignItems: "center", justifyContent: "center", backgroundColor: colors.surface, padding: 16 },
+    placeholder: {
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: colors.surface,
+        padding: 16,
+    },
     logo: { width: "100%", height: "100%" },
 });

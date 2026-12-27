@@ -31,6 +31,7 @@ import {
 import { AuthGate } from "../../../components/AuthGate";
 import { ConfirmModal } from "../../../components/ConfirmModal";
 import { EventGallery } from "../../../components/EventGallery";
+import { GalleryModal } from "../../../components/GalleryModal";
 import { ReviewModal } from "../../../components/ReviewModal";
 import { Stars } from "../../../components/Stars";
 import {
@@ -76,6 +77,14 @@ function EventDetail({ id }) {
     const [favorites, setFavorites] = useState(null);
     // El evento vuelto a pedir tras valorar (nota del vendedor al día)
     const [fresh, setFresh] = useState(null);
+    // "Galería de fotos": si está abierta y por dónde empieza (null = cuadrícula).
+    // Se guardan por separado para que no cambie mientras se cierra.
+    const [galleryOpen, setGalleryOpen] = useState(false);
+    const [galleryStart, setGalleryStart] = useState(null);
+    const openGallery = (start = null) => {
+        setGalleryStart(start);
+        setGalleryOpen(true);
+    };
 
     // Recarga sin pantalla de carga; si falla, se queda lo que había
     const reload = async () => {
@@ -105,7 +114,7 @@ function EventDetail({ id }) {
         reviews: base.reviews ?? [],
     };
     const isPrivate = event.event_type === "privado";
-    const photos = [event.image_url?.cover, ...(event.image_url?.gallery ?? [])];
+    const photos = [event.image_url?.cover, ...(event.image_url?.gallery ?? [])].filter(Boolean);
 
     return (
         <ScrollView style={styles.screen} contentContainerStyle={styles.scroll}>
@@ -126,7 +135,12 @@ function EventDetail({ id }) {
             </View>
 
             <View style={styles.gallery}>
-                <EventGallery images={photos} width={width - PADDING * 2} height={250} />
+                <EventGallery
+                    images={photos}
+                    width={width - PADDING * 2}
+                    height={250}
+                    onOpen={(i) => openGallery(i)}
+                />
                 <View style={styles.galleryActions}>
                     <GalleryAction
                         icon="share-social"
@@ -134,6 +148,13 @@ function EventDetail({ id }) {
                         onPress={() => shareEvent(event)}
                     />
                     <SaveAction event={event} onFavoritesChange={setFavorites} />
+                    {photos.length > 1 && (
+                        <GalleryAction
+                            icon="images"
+                            label="Ver todas"
+                            onPress={() => openGallery(null)}
+                        />
+                    )}
                 </View>
             </View>
 
@@ -174,6 +195,13 @@ function EventDetail({ id }) {
                 style={styles.mascot}
                 resizeMode="contain"
                 accessible={false}
+            />
+            <GalleryModal
+                visible={galleryOpen}
+                photos={photos}
+                title={event.title}
+                initialIndex={galleryStart}
+                onClose={() => setGalleryOpen(false)}
             />
         </ScrollView>
     );
@@ -652,9 +680,12 @@ const styles = StyleSheet.create({
     },
     galleryActions: {
         position: "absolute",
+        left: 12,
         right: 12,
         bottom: 12,
         flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "flex-end",
         gap: spacing.xs,
     },
     galleryAction: {

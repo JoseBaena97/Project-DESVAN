@@ -12,7 +12,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors, palette, spacing } from "@desvan/shared/theme";
 import { userService } from "@desvan/shared/services";
 import { AuthGate } from "../../../components/AuthGate";
-import { EventImage } from "../../../components/EventImage";
+import { EventImage, eventCover } from "../../../components/EventImage";
 import { Stars } from "../../../components/Stars";
 import { Avatar, Button, ErrorState, Loader, Text, TitleLine } from "../../../components/ui";
 import { formatEventDate } from "../../../lib/format";
@@ -209,10 +209,9 @@ function Section({ title, count, children }) {
 // Tarjeta de evento como las de Favoritos; toda ella abre el detalle
 function EventItem({ event }) {
     const open = () => router.push(`/evento/${event.id}`);
-    const cover = event.image_url?.cover || event.image_url?.gallery?.[0];
     return (
         <Pressable onPress={open} accessibilityRole="button" style={styles.eventCard}>
-            <EventImage uri={cover} style={styles.eventImage} />
+            <EventImage uri={eventCover(event)} style={styles.eventImage} />
             <View style={styles.eventBody}>
                 <Text variant="heading" style={styles.eventTitle} numberOfLines={2}>
                     {event.title || "Evento sin nombre"}

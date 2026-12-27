@@ -15,6 +15,7 @@ import {
     TextInput,
     View,
 } from "react-native";
+import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
 import { colors, palette, spacing } from "@desvan/shared/theme";
@@ -212,6 +213,25 @@ function ProfileContent() {
                 title="Mi perfil"
                 subtitle="Gestiona tu identidad. Exclusivo para quienes saben mirar entre lo olvidado."
             />
+
+            {!editing && (
+                <Pressable
+                    onPress={() => router.push("/mis-eventos")}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [styles.link, pressed && styles.linkPressed]}
+                >
+                    <Ionicons name="calendar-outline" size={24} color={colors.primary} />
+                    <View style={styles.flex}>
+                        <Text font="sansBold" style={styles.linkTitle}>
+                            Mis eventos creados
+                        </Text>
+                        <Text color={colors.textMuted} style={styles.linkText}>
+                            Edita, cancela o elimina los eventos que has publicado
+                        </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={20} color={colors.iconMuted} />
+                </Pressable>
+            )}
 
             <View style={styles.file}>
                 <View style={styles.fileTop}>
@@ -734,6 +754,21 @@ const styles = StyleSheet.create({
     },
     bannerTitle: { fontSize: 17, lineHeight: 22, marginBottom: 4 },
     bannerText: { fontSize: 13, lineHeight: 20 },
+
+    link: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.md,
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.border,
+        borderRadius: 12,
+        paddingVertical: 16,
+        paddingHorizontal: 18,
+    },
+    linkPressed: { backgroundColor: colors.surfaceMuted },
+    linkTitle: { fontSize: 15, color: colors.text },
+    linkText: { fontSize: 13, lineHeight: 18, marginTop: 2 },
 
     backdrop: {
         flex: 1,

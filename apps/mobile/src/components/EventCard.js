@@ -10,7 +10,7 @@ import { StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { colors, palette, spacing } from "@desvan/shared/theme";
 import { Badge, Button, Card, Text } from "./ui";
-import { EventImage } from "./EventImage";
+import { EventImage, eventCover } from "./EventImage";
 import { eventBadge } from "../lib/eventBadge";
 import { formatEventDate } from "../lib/format";
 
@@ -20,14 +20,16 @@ function EventCardBase({ event, onPress, showDetails = false }) {
 
     return (
         <Card padded={false} onPress={open} style={styles.card}>
-            <EventImage uri={event.image_url?.cover} style={styles.image} />
+            <EventImage uri={eventCover(event)} style={styles.image} />
 
             <View style={styles.body}>
                 <View style={styles.titleRow}>
                     <Text font="sansBold" style={styles.title} numberOfLines={2}>
                         {event.title}
                     </Text>
-                    {badge && <Badge label={badge.label} variant={badge.variant} icon={badge.icon} />}
+                    {badge && (
+                        <Badge label={badge.label} variant={badge.variant} icon={badge.icon} />
+                    )}
                 </View>
 
                 {event.description ? (
@@ -38,12 +40,21 @@ function EventCardBase({ event, onPress, showDetails = false }) {
 
                 {showDetails && (
                     <View style={styles.meta}>
-                        <MetaItem icon="location" text={event.exact_address || "Ubicación al reservar"} />
+                        <MetaItem
+                            icon="location"
+                            text={event.exact_address || "Ubicación al reservar"}
+                        />
                         <MetaItem icon="calendar-outline" text={formatEventDate(event)} />
                     </View>
                 )}
 
-                <Button title="Ver rastro" variant="secondary" shape="pill" size="sm" onPress={open} />
+                <Button
+                    title="Ver rastro"
+                    variant="secondary"
+                    shape="pill"
+                    size="sm"
+                    onPress={open}
+                />
             </View>
         </Card>
     );
