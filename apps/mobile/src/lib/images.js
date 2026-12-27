@@ -14,4 +14,5 @@ export const images = {
     mascotFavorites: require("../../assets/images/mascot-favorites.png"), // caja03.png
     mascotReservations: require("../../assets/images/mascot-reservations.png"), // caja01.png
     mascotMyEvents: require("../../assets/images/mascot-my-events.png"), // caja02.png
+    mascotReviews: require("../../assets/images/mascot-reviews.png"), // caja_dineros_ico.png
 };

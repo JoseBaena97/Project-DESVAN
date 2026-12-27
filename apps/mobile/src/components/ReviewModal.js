@@ -5,6 +5,10 @@
 //                error={error} onSubmit={({ rating, comment }) => …}
 //                onClose={() => setOpen(false)} />
 // La nota y el comentario se borran cada vez que se abre.
+// Para editar una valoración (Mis valoraciones) se le pasan la nota y el
+// comentario de partida, otro título y otro texto en el botón:
+//   <ReviewModal title="Editar valoración" submitLabel="Guardar"
+//                initialRating={4} initialComment="…" seller={review.reviewed} … />
 import { useEffect, useState } from "react";
 import {
     ActivityIndicator,
@@ -24,17 +28,30 @@ import { Avatar, Text } from "./ui";
 
 const STAR_LABELS = ["Muy mala", "Mala", "Normal", "Buena", "Excelente"];
 
-export function ReviewModal({ visible, seller, sending = false, error, onSubmit, onClose }) {
+export function ReviewModal({
+    visible,
+    seller,
+    sending = false,
+    error,
+    onSubmit,
+    onClose,
+    title = "Evaluar vendedor",
+    submitLabel = "Enviar valoración",
+    initialRating = 0,
+    initialComment = "",
+}) {
     const [rating, setRating] = useState(0);
     const [comment, setComment] = useState("");
     const [missingRating, setMissingRating] = useState(false);
 
     useEffect(() => {
         if (visible) {
-            setRating(0);
-            setComment("");
+            setRating(Math.round(Number(initialRating) || 0));
+            setComment(initialComment ?? "");
             setMissingRating(false);
         }
+        // solo al abrirse: los valores de partida no cambian con el modal abierto
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [visible]);
 
     const close = () => {
@@ -84,7 +101,7 @@ export function ReviewModal({ visible, seller, sending = false, error, onSubmit,
                                     style={styles.title}
                                     accessibilityRole="header"
                                 >
-                                    Evaluar vendedor
+                                    {title}
                                 </Text>
                                 <Pressable
                                     onPress={close}
@@ -215,7 +232,7 @@ export function ReviewModal({ visible, seller, sending = false, error, onSubmit,
                                             color={colors.textOnPrimary}
                                             style={styles.btnText}
                                         >
-                                            Enviar valoración
+                                            {submitLabel}
                                         </Text>
                                     )}
                                 </Pressable>

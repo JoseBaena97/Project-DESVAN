@@ -215,22 +215,20 @@ function ProfileContent() {
             />
 
             {!editing && (
-                <Pressable
-                    onPress={() => router.push("/mis-eventos")}
-                    accessibilityRole="button"
-                    style={({ pressed }) => [styles.link, pressed && styles.linkPressed]}
-                >
-                    <Ionicons name="calendar-outline" size={24} color={colors.primary} />
-                    <View style={styles.flex}>
-                        <Text font="sansBold" style={styles.linkTitle}>
-                            Mis eventos creados
-                        </Text>
-                        <Text color={colors.textMuted} style={styles.linkText}>
-                            Edita, cancela o elimina los eventos que has publicado
-                        </Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={20} color={colors.iconMuted} />
-                </Pressable>
+                <View style={styles.links}>
+                    <ProfileLink
+                        icon="calendar-outline"
+                        title="Mis eventos creados"
+                        text="Edita, cancela o elimina los eventos que has publicado"
+                        onPress={() => router.push("/mis-eventos")}
+                    />
+                    <ProfileLink
+                        icon="star-outline"
+                        title="Mis valoraciones"
+                        text="Las valoraciones que has recibido y las que has escrito"
+                        onPress={() => router.push("/mis-valoraciones")}
+                    />
+                </View>
             )}
 
             <View style={styles.file}>
@@ -629,6 +627,28 @@ function PrefixPicker({ visible, selected, onSelect, onClose }) {
     );
 }
 
+// Enlace a otra sección de la cuenta (Mis eventos, Mis valoraciones)
+function ProfileLink({ icon, title, text, onPress }) {
+    return (
+        <Pressable
+            onPress={onPress}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.link, pressed && styles.linkPressed]}
+        >
+            <Ionicons name={icon} size={24} color={colors.primary} />
+            <View style={styles.flex}>
+                <Text font="sansBold" style={styles.linkTitle}>
+                    {title}
+                </Text>
+                <Text color={colors.textMuted} style={styles.linkText}>
+                    {text}
+                </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.iconMuted} />
+        </Pressable>
+    );
+}
+
 const styles = StyleSheet.create({
     content: { paddingTop: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg },
     flex: { flex: 1 },
@@ -755,6 +775,7 @@ const styles = StyleSheet.create({
     bannerTitle: { fontSize: 17, lineHeight: 22, marginBottom: 4 },
     bannerText: { fontSize: 13, lineHeight: 20 },
 
+    links: { gap: spacing.sm },
     link: {
         flexDirection: "row",
         alignItems: "center",
