@@ -15,7 +15,7 @@ import { useStore } from "../../lib/store";
 import { useTabRefresh } from "../../lib/tabRefresh";
 import { AuthGate } from "../../components/AuthGate";
 import { ConfirmModal } from "../../components/ConfirmModal";
-import { EventImage } from "../../components/EventImage";
+import { EventImage, eventCover } from "../../components/EventImage";
 import { Button, EmptyState, ErrorState, Loader, PageHeader, Text } from "../../components/ui";
 
 export default function Favorites() {
@@ -180,7 +180,7 @@ function FavoriteCard({ favorite, onOpen, onRemove }) {
     return (
         <Pressable onPress={onOpen} accessibilityRole="button" style={styles.card}>
             <View>
-                <EventImage uri={event.image_url?.cover} style={styles.image} />
+                <EventImage uri={eventCover(event)} style={styles.image} />
                 <Pressable
                     onPress={onRemove}
                     hitSlop={8}
