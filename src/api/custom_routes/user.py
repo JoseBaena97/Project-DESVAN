@@ -4,7 +4,6 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from api.routes import api
 from api.models import db, User
 from api.auth_helpers import get_current_user, is_owner_or_admin
-from datetime import datetime, timezone
 
 
 # Listado completo con datos personales: solo admin
@@ -94,20 +93,5 @@ def update_user(user_id):
     return jsonify({"message": "User updated successfully", "user": user.serialize()}), 200
 
 
-@api.route("/user/<int:user_id>", methods=["DELETE"])
-@jwt_required()
-def delete_user(user_id):
-    requester = get_current_user()
-    if not requester:
-        return jsonify({"message": "Unauthorized"}), 401
-    # solo el propio usuario o un admin pueden desactivar la cuenta
-    if not is_owner_or_admin(requester, user_id):
-        return jsonify({"message": "Forbidden"}), 403
-
-    user = db.session.get(User, user_id)
-    if not user or user.deleted_at:
-        return jsonify({"message": "User not found"}), 404
-
-    user.deleted_at = datetime.now(timezone.utc)
-    db.session.commit()
-    return jsonify({"message": "User deleted successfully"}), 200
+# Eliminar la cuenta: DELETE /users/me (account.py), con 30 días para
+# recuperarla. Suspender usuarios: /admin/users/<id>/suspend (admin.py).

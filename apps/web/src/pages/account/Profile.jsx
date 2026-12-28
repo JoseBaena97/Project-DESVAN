@@ -6,6 +6,13 @@ import { authService, uploadService } from "@desvan/shared/services";
 import useGlobalReducer from "../../hooks/useGlobalReducer";
 import { AddressAutocomplete } from "../../components/AddressAutocomplete";
 
+// Fecha del borrado definitivo ("27 de enero de 2027"), o null
+const formatPurgeDate = (iso) => {
+	const date = iso ? new Date(iso) : null;
+	if (!date || Number.isNaN(date.getTime())) return null;
+	return date.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+};
+
 const FALLBACK = {
 	fileNumber: "000241",
 };
@@ -56,6 +63,12 @@ export const Profile = () => {
 	const [profilePicturePreview, setProfilePicturePreview] = useState("");
 	const [showDeleteModal, setShowDeleteModal] = useState(false);
 	const [deleting, setDeleting] = useState(false);
+	// Modal "Eliminar cuenta": contraseña, casilla, error de la API y, al
+	// terminar, la fecha del borrado ("" si la API no la manda)
+	const [deletePassword, setDeletePassword] = useState("");
+	const [deleteUnderstood, setDeleteUnderstood] = useState(false);
+	const [deleteError, setDeleteError] = useState("");
+	const [deletedOn, setDeletedOn] = useState(null);
 	const [isEditing, setIsEditing] = useState(false);
 	const [successMsg, setSuccessMsg] = useState("");
 	const [showPrefixDropdown, setShowPrefixDropdown] = useState(false);
@@ -163,19 +176,45 @@ export const Profile = () => {
 		}
 	};
 
-	const onDeactivateAccount = async () => {
+	const openDeleteModal = () => {
+		setDeletePassword("");
+		setDeleteUnderstood(false);
+		setDeleteError("");
+		setDeletedOn(null);
+		setShowDeleteModal(true);
+	};
+
+	const closeDeleteModal = () => {
+		if (deleting) return;
+		if (deletedOn !== null) return leaveAfterDelete();
+		setShowDeleteModal(false);
+	};
+
+	// Eliminar la cuenta: la API la desactiva ya y la borra a los 30 días si no
+	// se vuelve a iniciar sesión (DELETE /users/me, con la contraseña)
+	const onDeleteAccount = async (e) => {
+		e.preventDefault();
 		setDeleting(true);
-		const resp = await authService.deactivateAccount();
-		setDeleting(false);
-		if (resp) {
-			// Logout: clear token and redirect
-			authService.logout();
-			dispatch({ type: "logout" });
-			navigate("/login");
-		} else {
-			alert("Error al desactivar la cuenta");
-			setShowDeleteModal(false);
+		setDeleteError("");
+		try {
+			const data = await authService.deleteMyAccount(deletePassword);
+			setDeletedOn(formatPurgeDate(data?.purge_after) || "");
+		} catch (err) {
+			setDeleteError(
+				err instanceof TypeError
+					? "No hay conexión. Comprueba tu red e inténtalo de nuevo."
+					: err.message
+			);
+		} finally {
+			setDeleting(false);
 		}
+	};
+
+	// La cuenta ya está desactivada: al cerrar el aviso se cierra la sesión
+	const leaveAfterDelete = () => {
+		authService.logout();
+		dispatch({ type: "logout" });
+		navigate("/");
 	};
 
 	return (
@@ -356,7 +395,7 @@ export const Profile = () => {
 				</div>
 			</aside>
 
-			{/* ── Zona de peligro: Desactivar cuenta ── */}
+			{/* ── Zona de peligro: Eliminar cuenta (30 días para recuperarla) ── */}
 			<section className="profile-danger-zone">
 				<div className="profile-danger-zone-icon">
 					<i className="fa-solid fa-triangle-exclamation" />
@@ -364,68 +403,131 @@ export const Profile = () => {
 				<div className="profile-danger-zone-content">
 					<h3>Zona de peligro</h3>
 					<p>
-						Al desactivar tu cuenta, tu perfil dejará de ser visible y no podrás acceder
-						al Desván. Tus datos quedarán archivados de forma segura.
-					</p>
-					<p>
-						¿Prefieres borrarla para siempre?{" "}
-						<Link to="/eliminar-cuenta">Eliminar la cuenta</Link> (tendrás 30 días para
-						recuperarla).
+						Al eliminar tu cuenta se desactiva en el momento y se borra para siempre a los
+						30 días. Si cambias de opinión, inicia sesión antes y la recuperas.
 					</p>
 				</div>
 				<button
 					type="button"
 					className="profile-btn-deactivate"
-					onClick={() => setShowDeleteModal(true)}
+					onClick={openDeleteModal}
 				>
-					<i className="fa-solid fa-skull-crossbones" /> Desactivar cuenta
+					<i className="fa-solid fa-trash-can" /> Eliminar cuenta
 				</button>
 			</section>
 
-			{/* ── Modal de confirmación ── */}
+			{/* ── Modal de eliminar cuenta ── */}
 			{showDeleteModal && (
-				<div className="delete-account-backdrop" onClick={() => setShowDeleteModal(false)}>
-					<div className="delete-account-modal" onClick={(e) => e.stopPropagation()}>
+				<div className="delete-account-backdrop" onClick={closeDeleteModal}>
+					<div
+						className="delete-account-modal"
+						role="dialog"
+						aria-modal="true"
+						aria-labelledby="delete-account-title"
+						onClick={(e) => e.stopPropagation()}
+					>
 						<div className="delete-account-modal-header">
-							<h3>
-								<i className="fa-solid fa-ghost" /> ¿Desactivar tu cuenta?
+							<h3 id="delete-account-title">
+								{deletedOn !== null ? (
+									<><i className="fa-solid fa-circle-check" /> Cuenta eliminada</>
+								) : (
+									<><i className="fa-solid fa-trash-can" /> ¿Eliminar tu cuenta?</>
+								)}
 							</h3>
 							<button
+								type="button"
 								className="delete-account-modal-close"
-								onClick={() => setShowDeleteModal(false)}
+								onClick={closeDeleteModal}
 								aria-label="Cerrar"
 							>
 								<i className="fa-solid fa-xmark" />
 							</button>
 						</div>
-						<p className="delete-account-modal-text">
-							Tu ficha de coleccionista será archivada en las sombras del Desván.
-							Ya no podrás iniciar sesión ni acceder a tus eventos, reservas o favoritos.
-							<br /><br />
-							<strong>Esta acción no se puede deshacer fácilmente.</strong>
-						</p>
-						<div className="delete-account-modal-actions">
-							<button
-								type="button"
-								className="delete-account-modal-btn delete-account-modal-btn--cancel"
-								onClick={() => setShowDeleteModal(false)}
-								disabled={deleting}
-							>
-								Cancelar
-							</button>
-							<button
-								type="button"
-								className="delete-account-modal-btn delete-account-modal-btn--delete"
-								onClick={onDeactivateAccount}
-								disabled={deleting}
-							>
-								{deleting ? (
-									<><i className="fa-solid fa-spinner fa-spin" /> Desactivando…</>
-								) : (
-									<><i className="fa-solid fa-skull-crossbones" /> Sí, desactivar</>
+
+						{deletedOn !== null ? (
+							<>
+								<p className="delete-account-modal-text" role="status">
+									Tu cuenta está desactivada y se borrará para siempre{" "}
+									{deletedOn ? `el ${deletedOn}` : "en 30 días"}. Si cambias de opinión,
+									inicia sesión antes de esa fecha. Gracias por haber pasado por el Desván.
+								</p>
+								<div className="delete-account-modal-actions">
+									<button
+										type="button"
+										className="delete-account-modal-btn delete-account-modal-btn--delete"
+										onClick={leaveAfterDelete}
+									>
+										Entendido
+									</button>
+								</div>
+							</>
+						) : (
+							<form onSubmit={onDeleteAccount}>
+								<p className="delete-account-modal-text">
+									Tu cuenta se desactiva ahora y <strong>se borra para siempre en 30 días</strong>.
+									Si cambias de opinión, inicia sesión antes y la recuperas.
+									<br /><br />
+									Tus próximos eventos se cancelan ya y avisamos a quien tenga reserva. Pasado
+									el plazo se borrarán tu perfil, tus eventos, reservas, favoritos, valoraciones
+									y notificaciones.
+								</p>
+
+								<label className="delete-account-modal-label" htmlFor="delete-account-password">
+									Confirma con tu contraseña
+								</label>
+								<input
+									id="delete-account-password"
+									type="password"
+									className="delete-account-modal-input"
+									autoComplete="current-password"
+									value={deletePassword}
+									onChange={(e) => setDeletePassword(e.target.value)}
+									disabled={deleting}
+									required
+								/>
+								<p className="delete-account-modal-hint">
+									¿No recuerdas la contraseña?{" "}
+									<Link to="/forgot-password">Recupérala</Link>
+								</p>
+
+								<label className="delete-account-modal-check">
+									<input
+										type="checkbox"
+										checked={deleteUnderstood}
+										onChange={(e) => setDeleteUnderstood(e.target.checked)}
+										disabled={deleting}
+									/>
+									Entiendo que, si no la recupero en 30 días, mi cuenta y mis datos se
+									borrarán para siempre.
+								</label>
+
+								{deleteError && (
+									<p className="delete-account-modal-error" role="alert">{deleteError}</p>
 								)}
-							</button>
-						</div>
+
+								<div className="delete-account-modal-actions">
+									<button
+										type="button"
+										className="delete-account-modal-btn delete-account-modal-btn--cancel"
+										onClick={closeDeleteModal}
+										disabled={deleting}
+									>
+										Cancelar
+									</button>
+									<button
+										type="submit"
+										className="delete-account-modal-btn delete-account-modal-btn--delete"
+										disabled={deleting || !deleteUnderstood || !deletePassword}
+									>
+										{deleting ? (
+											<><i className="fa-solid fa-spinner fa-spin" /> Eliminando…</>
+										) : (
+											<><i className="fa-solid fa-trash-can" /> Eliminar mi cuenta</>
+										)}
+									</button>
+								</div>
+							</form>
+						)}
 					</div>
 				</div>
 			)}
