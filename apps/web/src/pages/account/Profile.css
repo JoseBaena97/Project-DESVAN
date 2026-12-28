@@ -695,6 +695,69 @@
   box-shadow: 0 4px 16px rgba(123, 36, 22, 0.3);
 }
 
+.delete-account-modal-label {
+  display: block;
+  font-family: var(--account-font-sans);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--account-brown);
+  margin-bottom: 0.4rem;
+}
+
+.delete-account-modal-input {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--account-border);
+  border-radius: 12px;
+  background: #fbf8f5;
+  font-family: var(--account-font-sans);
+  font-size: 0.95rem;
+  color: var(--account-brown);
+}
+
+.delete-account-modal-input:focus {
+  outline: none;
+  border-color: var(--account-red);
+  box-shadow: 0 0 0 3px rgba(123, 36, 22, 0.12);
+}
+
+.delete-account-modal-hint {
+  font-family: var(--account-font-sans);
+  font-size: 0.8rem;
+  color: var(--account-brown-muted);
+  margin: 0.4rem 0 1rem;
+}
+
+.delete-account-modal-hint a {
+  color: var(--account-red);
+  font-weight: 700;
+}
+
+.delete-account-modal-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-family: var(--account-font-sans);
+  font-size: 0.88rem;
+  color: var(--account-brown);
+  line-height: 1.5;
+  margin-bottom: 1rem;
+  cursor: pointer;
+}
+
+.delete-account-modal-check input {
+  margin-top: 0.2rem;
+  accent-color: var(--account-red);
+  flex-shrink: 0;
+}
+
+.delete-account-modal-error {
+  font-family: var(--account-font-sans);
+  font-size: 0.85rem;
+  color: var(--account-red);
+  margin: 0 0 1rem;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; }
   to   { opacity: 1; }
