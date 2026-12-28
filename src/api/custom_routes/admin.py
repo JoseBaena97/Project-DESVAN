@@ -3,7 +3,7 @@ from api.routes import api
 from api.models import db, User, Event, Reservation, Review, Report, EventStatus, ReservationStatus, Notification, NotificationType
 from datetime import datetime, timezone
 from sqlalchemy import func
-from api.custom_routes.account import is_erased
+from api.custom_routes.account import is_erased, is_pending_deletion
 from api.auth_helpers import admin_required, current_user
 
 
@@ -85,6 +85,8 @@ def admin_restore_user(user_id):
         return jsonify({"success": False, "msg": "User is not suspended"}), 400
     if is_erased(user):
         return jsonify({"success": False, "msg": "The user deleted their account; it cannot be restored"}), 400
+    if is_pending_deletion(user):
+        return jsonify({"success": False, "msg": "The user asked to delete their account; only they can recover it by logging in"}), 400
     user.deleted_at = None
     db.session.commit()
     return jsonify({"success": True, "msg": "User restored"}), 200
