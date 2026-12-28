@@ -9,6 +9,9 @@
 			"includeFiles": "src/**"
 		}
 	},
+	"crons": [
+		{ "path": "/api/v1/cron/purge-deleted-accounts", "schedule": "0 4 * * *" }
+	],
 	"rewrites": [
 		{ "source": "/api/(.*)", "destination": "/api/index" },
 		{ "source": "/(.*)", "destination": "/index.html" }

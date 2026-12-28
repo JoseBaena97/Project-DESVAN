@@ -3,7 +3,7 @@ import "./Legal.css";
 
 // TODO: sustituir por el correo real de contacto antes de publicar en Play Store
 const CONTACT_EMAIL = "privacidad@el-desvan.com";
-const LAST_UPDATED = "3 de diciembre de 2026";
+const LAST_UPDATED = "28 de diciembre de 2026";
 
 const DATA_ROWS = [
 	["Cuenta", "Email, nombre de usuario y contraseña (guardada cifrada).", "Crear tu cuenta e iniciar sesión."],
@@ -64,7 +64,9 @@ export const Privacy = () => (
 
 			<h2>Cuánto tiempo los guardamos</h2>
 			<p>
-				Mientras tengas la cuenta. Si la eliminas, borramos tu perfil, eventos, reservas,
+				Mientras tengas la cuenta. Si la eliminas, la desactivamos en el momento y la
+				guardamos 30 días por si cambias de opinión: si vuelves a iniciar sesión en ese
+				plazo, la recuperas. Pasados los 30 días borramos tu perfil, eventos, reservas,
 				favoritos, valoraciones y notificaciones. Solo conservamos, sin datos personales,
 				los reportes de moderación en los que aparezcas.
 			</p>

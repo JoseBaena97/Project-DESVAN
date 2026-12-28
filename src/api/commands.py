@@ -535,6 +535,15 @@ def setup_commands(app):
 
         db.session.commit()
         print(f"Done: {added_cats} categorías y {added_tags} tags añadidos.")
+    @app.cli.command("purge-deleted-accounts")
+    def purge_deleted_accounts():
+        """Borra las cuentas cuyo plazo de 30 días para recuperarlas ha pasado.
+
+        En producción lo hace cada día Vercel Cron (vercel.json).
+        """
+        from api.custom_routes.account import purge_expired_accounts
+        print(f"Cuentas borradas: {purge_expired_accounts()}")
+
     @app.cli.command("secure-db")
     def secure_db():
         """Aplica los permisos mínimos en la base de datos (ver api/db_security.py).

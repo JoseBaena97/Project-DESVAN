@@ -369,7 +369,8 @@ export const Profile = () => {
 					</p>
 					<p>
 						¿Prefieres borrarla para siempre?{" "}
-						<Link to="/eliminar-cuenta">Eliminar la cuenta definitivamente</Link>.
+						<Link to="/eliminar-cuenta">Eliminar la cuenta</Link> (tendrás 30 días para
+						recuperarla).
 					</p>
 				</div>
 				<button

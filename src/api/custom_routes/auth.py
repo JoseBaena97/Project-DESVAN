@@ -9,6 +9,7 @@ from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identi
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, timezone, timedelta
 from api.custom_routes.email_service import EmailError, send_reset_email
+from api.custom_routes.account import can_restore_by_login, restore_account
 
 
 @api.route('/auth', methods=['POST'])
@@ -47,11 +48,18 @@ def register():
         # Check password
         if not check_password_hash(user.password, body["password"]):
             return jsonify({"msg": "Invalid credentials"}), 401
+        # Si pidió eliminar la cuenta y aún está en plazo, entrar la recupera
+        restored = False
+        if can_restore_by_login(user):
+            restore_account(user)
+            db.session.commit()
+            restored = True
         # Block login for soft-deleted (deactivated) accounts
         if user.deleted_at:
             return jsonify({"msg": "Esta cuenta ha sido desactivada"}), 403
         token = create_access_token(identity=str(user.id))
-        return jsonify({"data": user.serialize(), "access_token": token}), 200
+        return jsonify({"data": user.serialize(), "access_token": token,
+                        "account_restored": restored}), 200
 
     return jsonify({"msg": "missing data?"}), 418
 

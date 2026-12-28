@@ -412,6 +412,9 @@ class User(db.Model):
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc))
     deleted_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
+    # Cuándo pidió el usuario eliminar su cuenta. Tiene 30 días para
+    # recuperarla iniciando sesión; después se borra (ver account.py).
+    deletion_requested_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
     user_rating: Mapped[float] = mapped_column(Float, nullable=True)
 
     reset_token: Mapped[str] = mapped_column(String(255), nullable=True)
