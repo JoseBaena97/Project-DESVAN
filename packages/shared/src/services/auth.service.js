@@ -111,13 +111,30 @@ authService.deactivateAccount = async () => {
   }
 };
 
-// Borrado definitivo (página pública /eliminar-cuenta). Funciona sin sesión
-// y también con cuentas desactivadas. Lanza un Error con el mensaje de la API.
+// Eliminar la cuenta (página pública /eliminar-cuenta). Funciona sin sesión
+// y también con cuentas desactivadas. La API la desactiva y la borra a los 30
+// días si no se vuelve a iniciar sesión; devuelve { msg, purge_after, grace_days }.
+// Lanza un Error con el mensaje de la API.
 authService.deleteAccount = async (email, password) => {
   const resp = await fetch(getApiUrl() + "account/delete", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
+  });
+  const data = await resp.json().catch(() => null);
+  if (!resp.ok) throw new Error(data?.msg || "No se pudo eliminar la cuenta");
+  return data;
+};
+
+// Eliminar la cuenta con la sesión iniciada (DELETE /users/me): pide la
+// contraseña como confirmación. Igual que deleteAccount, la borra a los 30 días
+// si no se vuelve a iniciar sesión. Lanza un Error con el mensaje de la API
+// ("Contraseña incorrecta", …). No cierra la sesión: lo hace quien llama.
+authService.deleteMyAccount = async (password) => {
+  const resp = await fetch(getApiUrl() + "users/me", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json", ...(await authHeader()) },
+    body: JSON.stringify({ password }),
   });
   const data = await resp.json().catch(() => null);
   if (!resp.ok) throw new Error(data?.msg || "No se pudo eliminar la cuenta");

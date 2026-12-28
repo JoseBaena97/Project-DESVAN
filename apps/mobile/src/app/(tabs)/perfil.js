@@ -4,6 +4,9 @@
 // cambios" sube la foto nueva (si la hay) y guarda el resto; "Descartar
 // cambios" vuelve a los datos guardados. Los fallos y el "¡Perfil
 // actualizado!" salen en el modal de avisos de la app (ConfirmModal).
+// Abajo del todo, "Eliminar cuenta" pide la contraseña (DeleteAccountModal) y
+// desactiva la cuenta: se borra a los 30 días si no se vuelve a iniciar sesión.
+// El aviso final, con la fecha del borrado, sale ya con la sesión cerrada.
 import { useRef, useState } from "react";
 import {
     FlatList,
@@ -23,26 +26,47 @@ import { authService, uploadService } from "@desvan/shared/services";
 import { useStore } from "../../lib/store";
 import { preparePhoto } from "../../lib/photo";
 import { useTabRefresh } from "../../lib/tabRefresh";
-import { logout } from "../../lib/auth";
+import { deleteAccount, logout } from "../../lib/auth";
 import { fontFamily } from "../../lib/fonts";
+import { formatLongDate } from "../../lib/format";
 import { images } from "../../lib/images";
 import { PHONE_PREFIXES, joinPhone, prefixLabel, splitPhone } from "../../lib/phone";
 import { AddressAutocomplete } from "../../components/AddressAutocomplete";
 import { AuthGate } from "../../components/AuthGate";
 import { ConfirmModal } from "../../components/ConfirmModal";
+import { DeleteAccountModal } from "../../components/DeleteAccountModal";
 import { Button, PageHeader, Screen, Text } from "../../components/ui";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Profile() {
+    // Fuera del AuthGate: al borrar la cuenta se cierra la sesión y el
+    // contenido del perfil desaparece, pero el aviso tiene que seguir
+    // false, o { purgeAfter } con la fecha del borrado definitivo
+    const [accountDeleted, setAccountDeleted] = useState(false);
+    const purgeDate = formatLongDate(accountDeleted?.purgeAfter);
     return (
-        <AuthGate
-            mascot={images.mascotPointing}
-            title="Tu cuenta"
-            message="Inicia sesión o crea una cuenta para reservar, guardar favoritos y publicar eventos."
-        >
-            <ProfileContent />
-        </AuthGate>
+        <>
+            <AuthGate
+                mascot={images.mascotPointing}
+                title="Tu cuenta"
+                message="Inicia sesión o crea una cuenta para reservar, guardar favoritos y publicar eventos."
+            >
+                <ProfileContent
+                    onAccountDeleted={(purgeAfter) => setAccountDeleted({ purgeAfter })}
+                />
+            </AuthGate>
+            <ConfirmModal
+                visible={Boolean(accountDeleted)}
+                icon="checkmark-circle"
+                title="Cuenta eliminada"
+                message={`Tu cuenta está desactivada y se borrará para siempre ${
+                    purgeDate ? `el ${purgeDate}` : "en 30 días"
+                }. Si cambias de opinión, inicia sesión antes de esa fecha. Gracias por haber pasado por el Desván.`}
+                confirmLabel="Entendido"
+                onClose={() => setAccountDeleted(false)}
+            />
+        </>
     );
 }
 
@@ -60,10 +84,13 @@ function formFromUser(user) {
     };
 }
 
-function ProfileContent() {
+function ProfileContent({ onAccountDeleted }) {
     const { store, dispatch } = useStore();
     const [confirmingLogout, setConfirmingLogout] = useState(false);
     const [leaving, setLeaving] = useState(false);
+    const [confirmingDelete, setConfirmingDelete] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState(null);
     const [refreshing, setRefreshing] = useState(false);
     const scrollRef = useRef(null);
     const { user } = store;
@@ -427,6 +454,19 @@ function ProfileContent() {
                 onPress={() => setConfirmingLogout(true)}
             />
 
+            {!editing && (
+                <Button
+                    title="Eliminar cuenta"
+                    variant="danger"
+                    icon="trash-outline"
+                    size="sm"
+                    onPress={() => {
+                        setDeleteError(null);
+                        setConfirmingDelete(true);
+                    }}
+                />
+            )}
+
             <ConfirmModal
                 visible={confirmingLogout}
                 icon="log-out-outline"
@@ -441,6 +481,34 @@ function ProfileContent() {
                     // al cerrar sesión la pantalla pasa a la invitación a entrar
                 }}
                 onClose={() => setConfirmingLogout(false)}
+            />
+
+            <DeleteAccountModal
+                visible={confirmingDelete}
+                deleting={deleting}
+                error={deleteError}
+                onConfirm={async (password) => {
+                    setDeleting(true);
+                    setDeleteError(null);
+                    try {
+                        const purgeAfter = await deleteAccount(dispatch, password);
+                        // la sesión ya está cerrada: el perfil pasa a la invitación
+                        // a entrar y el aviso sale desde fuera del AuthGate
+                        onAccountDeleted?.(purgeAfter);
+                    } catch (err) {
+                        setDeleting(false);
+                        setDeleteError(
+                            err instanceof TypeError
+                                ? "No hay conexión a internet. Comprueba tu red e inténtalo de nuevo."
+                                : err.message,
+                        );
+                    }
+                }}
+                onForgot={() => {
+                    setConfirmingDelete(false);
+                    router.push("/recuperar");
+                }}
+                onClose={() => setConfirmingDelete(false)}
             />
 
             <ConfirmModal

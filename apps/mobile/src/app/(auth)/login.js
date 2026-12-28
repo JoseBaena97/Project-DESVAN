@@ -1,5 +1,7 @@
 // Inicio de sesión (E4-01): JWT guardado en SecureStore, sesión persistente.
 // Mismo diseño y textos que el login de la web.
+// Si la cuenta estaba pendiente de eliminarse (30 días de plazo), entrar la
+// recupera: se avisa con un modal antes de cerrar la pantalla.
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet } from "react-native";
 import { router } from "expo-router";
@@ -7,6 +9,7 @@ import { palette } from "@desvan/shared/theme";
 import { authErrorMessage, hasErrors, validateLogin } from "@desvan/shared/utils";
 import { Button, Input, Text } from "../../components/ui";
 import { AuthCard, AuthSwitch, MonoText } from "../../components/AuthCard";
+import { ConfirmModal } from "../../components/ConfirmModal";
 import { FormError } from "../../components/FormError";
 import { login, useCloseAuth } from "../../lib/auth";
 import { describeError } from "../../lib/network";
@@ -21,6 +24,7 @@ export default function Login() {
     const [errors, setErrors] = useState({});
     const [formError, setFormError] = useState(null);
     const [sending, setSending] = useState(false);
+    const [restored, setRestored] = useState(false);
 
     const update = (field) => (value) => {
         setForm((prev) => ({ ...prev, [field]: value }));
@@ -35,8 +39,9 @@ export default function Login() {
 
         setSending(true);
         try {
-            await login(dispatch, form);
-            close();
+            const result = await login(dispatch, form);
+            if (result.restored) setRestored(true);
+            else close();
         } catch (error) {
             setFormError(authErrorMessage(error, "login") ?? describeError(error));
             setSending(false);
@@ -104,6 +109,18 @@ export default function Login() {
 
             <MonoText>o continúa con</MonoText>
             <AuthSwitch question="¿Eres nuevo?" action="Registrarse" onPress={() => router.replace("/registro")} />
+
+            <ConfirmModal
+                visible={restored}
+                icon="checkmark-circle"
+                title="¡Cuenta recuperada!"
+                message="Habías pedido eliminar tu cuenta. Al volver a entrar la hemos recuperado y ya no se borrará. Los eventos que se cancelaron siguen cancelados."
+                confirmLabel="Entendido"
+                onClose={() => {
+                    setRestored(false);
+                    close();
+                }}
+            />
         </AuthCard>
     );
 }

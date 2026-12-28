@@ -4,11 +4,13 @@
 //   formatEventDays(event)  → "sábado, 13 de diciembre"        (detalle)
 //                           → "Del 13 al 14 de diciembre"
 //   formatEventHours(event) → "10:00 – 14:00", "Desde las 10:00" o null
+//   formatLongDate(value)   → "27 de enero de 2027" (o null si no es fecha)
 
 const dayFormat = new Intl.DateTimeFormat("es-ES", { weekday: "short", day: "numeric", month: "short" });
 const shortFormat = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" });
 const longDayFormat = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long" });
 const dayMonthFormat = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long" });
+const fullDateFormat = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric" });
 const timeFormat = new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit", hour12: false });
 
 const toDate = (value) => {
@@ -19,6 +21,11 @@ const toDate = (value) => {
 
 const sameDay = (a, b) =>
     a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+export function formatLongDate(value) {
+    const date = toDate(value);
+    return date ? fullDateFormat.format(date) : null;
+}
 
 // Igual que la web: si falta start_date se usa start_time (evento de un día)
 export function formatEventDate(event) {
