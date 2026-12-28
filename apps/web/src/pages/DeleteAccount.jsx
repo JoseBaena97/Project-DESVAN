@@ -6,6 +6,13 @@ import "./Legal.css";
 
 // Página pública exigida por Google Play: permite borrar la cuenta
 // sin instalar la app y sin iniciar sesión (también si está desactivada).
+// La cuenta se desactiva y se borra a los 30 días; entrar antes la recupera.
+
+const formatDate = (iso) => {
+	const date = iso ? new Date(iso) : null;
+	if (!date || Number.isNaN(date.getTime())) return null;
+	return date.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+};
 export const DeleteAccount = () => {
 	const { store, dispatch } = useGlobalReducer();
 	const [email, setEmail] = useState(store.user?.email || "");
@@ -13,19 +20,20 @@ export const DeleteAccount = () => {
 	const [confirmed, setConfirmed] = useState(false);
 	const [sending, setSending] = useState(false);
 	const [error, setError] = useState("");
-	const [done, setDone] = useState(false);
+	// null mientras no se ha enviado; después, la fecha del borrado (o "")
+	const [done, setDone] = useState(null);
 
 	const handleSubmit = async (e) => {
 		e.preventDefault();
 		setError("");
 		setSending(true);
 		try {
-			await authService.deleteAccount(email.trim(), password);
+			const data = await authService.deleteAccount(email.trim(), password);
 			if (store.auth) {
 				authService.logout();
 				dispatch({ type: "logout" });
 			}
-			setDone(true);
+			setDone(formatDate(data?.purge_after) || "");
 		} catch (err) {
 			setError(err.message);
 		} finally {
@@ -38,13 +46,24 @@ export const DeleteAccount = () => {
 			<div className="legal-page-inner">
 				<h1>Eliminar tu cuenta de El Desván</h1>
 				<p className="legal-updated">
-					Sirve para la web y la app de Android. El borrado es inmediato y no se puede deshacer.
+					Sirve para la web y la app de Android. Tu cuenta se desactiva en el momento y se
+					borra para siempre a los 30 días.
 				</p>
 
-				<h2>Qué se borra</h2>
+				<h2>Cómo funciona</h2>
+				<ul>
+					<li>Tu cuenta se desactiva ya: nadie verá tu perfil y no podrás usarla.</li>
+					<li>Tus próximos eventos se cancelan y avisamos a quien tenga reserva.</li>
+					<li>
+						Tienes 30 días para arrepentirte: si vuelves a iniciar sesión antes, recuperas la
+						cuenta. Los eventos cancelados seguirán cancelados.
+					</li>
+				</ul>
+
+				<h2>Qué se borra a los 30 días</h2>
 				<ul>
 					<li>Tu perfil: email, nombre, teléfono, dirección, biografía y foto.</li>
-					<li>Los eventos que has publicado. Quien tenga reserva en uno futuro recibirá un aviso de cancelación.</li>
+					<li>Los eventos que has publicado.</li>
 					<li>Tus reservas, favoritos, valoraciones (escritas y recibidas) y notificaciones.</li>
 				</ul>
 
@@ -56,9 +75,11 @@ export const DeleteAccount = () => {
 				</p>
 
 				<div className="legal-card">
-					{done ? (
+					{done !== null ? (
 						<p className="legal-success" role="status">
-							Tu cuenta se ha eliminado. Gracias por haber pasado por el Desván.
+							Tu cuenta está desactivada y se borrará para siempre{" "}
+							{done ? `el ${done}` : "en 30 días"}. Si cambias de opinión, inicia sesión
+							antes de esa fecha. Gracias por haber pasado por el Desván.
 						</p>
 					) : (
 						<form className="legal-form" onSubmit={handleSubmit}>
@@ -88,7 +109,8 @@ export const DeleteAccount = () => {
 									checked={confirmed}
 									onChange={(e) => setConfirmed(e.target.checked)}
 								/>
-								Entiendo que mi cuenta y mis datos se borrarán para siempre.
+								Entiendo que, si no la recupero en 30 días, mi cuenta y mis datos se
+								borrarán para siempre.
 							</label>
 							{error && <p className="legal-error" role="alert">{error}</p>}
 							<button

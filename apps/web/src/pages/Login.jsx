@@ -25,6 +25,19 @@ export const Login = () => {
 
   // UI States
   const [showPassword, setShowPassword] = useState(false);
+  // Respuesta del login cuando la cuenta estaba pendiente de eliminarse y se ha
+  // recuperado: se avisa antes de entrar
+  const [restoredLogin, setRestoredLogin] = useState(null);
+
+  const enter = (data) => {
+    dispatch({
+      type: 'auth',
+      payload: {
+        user: data.data
+      }
+    });
+    navigate(data.data?.is_admin ? '/backoffice' : returnPath, { replace: true });
+  };
   
 
   // Handle changes in input fields
@@ -57,15 +70,11 @@ export const Login = () => {
       return data;
     })
       .then(data => {
-
-        dispatch({
-          type: 'auth',
-          payload: {
-            user: data.data
-          }
-        });
-
-        navigate(data.data?.is_admin ? '/backoffice' : returnPath, { replace: true });
+        if (data.account_restored) {
+          setRestoredLogin(data);
+          return;
+        }
+        enter(data);
       })
       .catch((err) => {
         showErrorAlert(authErrorMessage(err, formData.type) ?? (err.message || "Error inesperado."));
@@ -298,6 +307,22 @@ export const Login = () => {
         </div>
       </div>
 
+      {restoredLogin && (
+        <div className="account-restored-backdrop">
+          <div className="account-restored-modal" role="dialog" aria-modal="true" aria-labelledby="account-restored-title">
+            <h3 id="account-restored-title">
+              <i className="fa-solid fa-circle-check" /> ¡Cuenta recuperada!
+            </h3>
+            <p>
+              Habías pedido eliminar tu cuenta. Al volver a entrar la hemos recuperado y ya no
+              se borrará. Los eventos que se cancelaron siguen cancelados.
+            </p>
+            <button type="button" className="account-restored-btn" onClick={() => enter(restoredLogin)}>
+              Entrar al Desván
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
