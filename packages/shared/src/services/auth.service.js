@@ -94,23 +94,6 @@ authService.updateProfile = async (payload) => {
   }
 };
 
-authService.deactivateAccount = async () => {
-  try {
-    const resp = await fetch(getApiUrl() + "profile", {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-        ...(await authHeader()),
-      },
-    });
-    if (!resp.ok) throw new Error("Error deactivating account");
-    const data = await resp.json();
-    return data;
-  } catch (error) {
-    // silently fail — callers handle undefined return
-  }
-};
-
 // Eliminar la cuenta (página pública /eliminar-cuenta). Funciona sin sesión
 // y también con cuentas desactivadas. La API la desactiva y la borra a los 30
 // días si no se vuelve a iniciar sesión; devuelve { msg, purge_after, grace_days }.

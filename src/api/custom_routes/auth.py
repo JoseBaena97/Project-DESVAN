@@ -121,16 +121,6 @@ def update_my_profile():
     return jsonify({"data": user.serialize()}), 200
 
 
-@api.route('/profile', methods=['DELETE'])
-@login_required
-def deactivate_my_account():
-    user = current_user()
-
-    user.deleted_at = datetime.now(timezone.utc)
-    db.session.commit()
-    return jsonify({"msg": "Cuenta desactivada correctamente"}), 200
-
-
 # Para recuperación de contraseña
 @api.route('/auth/forgot-password', methods=['POST'])
 def forgot_password():
